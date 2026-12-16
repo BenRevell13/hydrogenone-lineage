@@ -46,8 +46,10 @@ official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
 
 ## Help wanted
 
-1. **Kernel source.** We have not found RED's source for its `4.4.153` kernel. If
-   you have it, or know who to ask, please open an issue.
+1. **Kernel source.** We are looking for the source of the stock `4.4.153` kernel.
+   As far as we know RED does not have it: CloudMinds, which developed the phone's
+   software, did, and people who asked them have had no reply. If you have any part
+   of it, please open an issue.
 2. msm8998 experience: moving the phone to a source-built kernel and then
    Android 15. See [docs/NEWER-ANDROID.md](docs/NEWER-ANDROID.md).
 3. Testers with an H1T1000 or another carrier.

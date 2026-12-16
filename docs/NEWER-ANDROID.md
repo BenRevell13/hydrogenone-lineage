@@ -13,4 +13,20 @@ versions need. The Hydrogen One runs RED's 4.4.153 binary, so the kernel comes f
    other msm8998 phones, keeping RED's and Leia's where there is no alternative.
 4. Move to Android 15 and port the framework changes again.
 
-The kernel is GPL v2 software, so RED's source for it would help most.
+## What a source-built kernel needs
+
+We compared the stock kernel with LineageOS's OnePlus 5 kernel (`lineage-22.2`) by
+options, function names and device tree. Nearly everything is there. Missing:
+
+| Part | Plan |
+|---|---|
+| Synaptics DSX touch (TD4302 panel) | open drivers in other msm8998 kernels |
+| TI LM36923H 3D backlight | about 10 small functions, to be rewritten |
+| Two NXP TFA9894 speaker amplifiers | open drivers found for older chips only |
+| Wi-Fi/Bluetooth addresses and model in `/proc` | small driver to be rewritten |
+| Rear accessory connector | optional |
+| exFAT | other open versions exist |
+
+The panel's data, including its three display configurations, is in the stock device
+tree. Names cannot show changes inside shared functions, so cameras, charging and
+display may still hold surprises. The stock source is not known to be available.
