@@ -1,0 +1,20 @@
+diff --git a/overlay/common/frameworks/base/core/res/res/values/colors.xml b/overlay/common/frameworks/base/core/res/res/values/colors.xml
+index 27fd690c..cdcc6357 100644
+--- a/overlay/common/frameworks/base/core/res/res/values/colors.xml
++++ b/overlay/common/frameworks/base/core/res/res/values/colors.xml
+@@ -15,9 +15,10 @@
+     limitations under the License.
+ -->
+ <resources>
+-    <color name="accent_device_default_700">#167C80</color>
+-    <color name="accent_device_default_dark">#167C80</color>
+-    <color name="accent_device_default_light">#167C80</color>
+-    <color name="material_deep_teal_200">#167C80</color>
+-    <color name="material_deep_teal_500">#167C80</color>
++    <!-- RED Hydrogen One: red from the stock boot logo, brighter on dark backgrounds -->
++    <color name="accent_device_default_700">#C70000</color>
++    <color name="accent_device_default_dark">#E00000</color>
++    <color name="accent_device_default_light">#C70000</color>
++    <color name="material_deep_teal_200">#E00000</color>
++    <color name="material_deep_teal_500">#C70000</color>
+ </resources>

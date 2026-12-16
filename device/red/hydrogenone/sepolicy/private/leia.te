@@ -1,0 +1,21 @@
+# RED Hydrogen One lightfield (3D) display.
+#
+# On stock (Android 9) RED kept these in the platform policy. The stock vendor
+# policy still references them (through the _28_0 mapping), so the names must
+# stay the same. Attributes and types declared here may also be declared by the
+# vendor's plat_pub_versioned.cil; init compiles with secilc -m, which allows it.
+
+type leia_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;
+type hal_leiadisp_leia_hwservice, hwservice_manager_type;
+type leia_prop, property_type;
+type exported_leia_prop, property_type;
+
+attribute hal_leiadisp_leia;
+attribute hal_leiadisp_leia_client;
+attribute hal_leiadisp_leia_server;
+
+# LightsService drives the Leia display HAL, which calls back with thermal events.
+typeattribute system_server hal_leiadisp_leia_client;
+allow hal_leiadisp_leia_client hal_leiadisp_leia_hwservice:hwservice_manager find;
+binder_call(hal_leiadisp_leia_client, hal_leiadisp_leia_server)
+binder_call(hal_leiadisp_leia_server, hal_leiadisp_leia_client)

@@ -1,0 +1,5 @@
+# RED's factory data partition: per-device calibration of the 3D camera pairs.
+# Stock mounted it from a modified init (/vendor/etc/fstab.cm). It cannot be
+# regenerated, so mount it read-only and without replaying the journal.
+on post-fs
+    mount ext4 /dev/block/bootdevice/by-name/ftd /ftd ro noatime nosuid nodev noload

@@ -1,0 +1,11 @@
+// Bring-up/debug tool for RED's Leia display HAL. Not installed by default;
+// build with `m leiadisp-test` and push to /data/local/tmp.
+cc_binary {
+    name: "leiadisp-test",
+    srcs: ["leiadisp-test.cpp"],
+    shared_libs: [
+        "libbase",
+        "libhidlbase",
+        "libutils",
+    ],
+}

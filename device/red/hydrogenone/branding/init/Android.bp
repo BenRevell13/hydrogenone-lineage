@@ -1,0 +1,5 @@
+prebuilt_etc {
+    name: "init.hydrogenone.bootanim.rc",
+    src: "init.hydrogenone.bootanim.rc",
+    sub_dir: "init",
+}

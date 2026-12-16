@@ -1,0 +1,20 @@
+// RED/Leia client library for lightfield (3D) apps, from the Hydrogen One stock
+// firmware (/system/framework/com.leia.android.lights.jar) with one change:
+// every package-private field and constructor is made public (access flags
+// only; disassembly shows the same instructions). Leia's SDK, bundled
+// inside each 3D app in the same package, uses those members. Android 9 loaded
+// shared libraries into the app's class loader; since Android 10 they get their
+// own loader, so package-private access across them fails with
+// IllegalAccessError (e.g. ViewConfig.resolution in Holochess).
+// 3D apps declare <uses-library android:name="com.leia.android.lights"
+// android:required="false"/> and reach "leia_lights_service" through it.
+dex_import {
+    name: "com.leia.android.lights",
+    jars: ["com.leia.android.lights.jar"],
+}
+
+prebuilt_etc {
+    name: "com.leia.android.lights.xml",
+    src: "com.leia.android.lights.xml",
+    sub_dir: "permissions",
+}

@@ -1,0 +1,48 @@
+diff --git a/apexer/Android.bp b/apexer/Android.bp
+index a33aade..c056fc0 100644
+--- a/apexer/Android.bp
++++ b/apexer/Android.bp
+@@ -85,6 +85,8 @@ python_binary_host {
+     libs: [
+         "apex_manifest_proto",
+     ],
++    data: [
++],
+ }
+ 
+ apex_key {
+diff --git a/apexer/apexer.py b/apexer/apexer.py
+index f698c8c..50e2ade 100644
+--- a/apexer/apexer.py
++++ b/apexer/apexer.py
+@@ -499,7 +499,29 @@ def CreateApex(args, work_dir):
+     cmd.extend(['-E', 'hash_seed=' + uu])
+     cmd.append(img_file)
+     cmd.append(str(size_in_mb) + 'M')
+-    RunCommand(cmd, args.verbose, {'E2FSPROGS_FAKE_TIME': '1'})
++    mke2fs_config = b"""[defaults]
++base_features = sparse_super,large_file,filetype,resize_inode,dir_index,ext_attr
++default_mntopts = acl,user_xattr
++enable_periodic_fsck = 0
++blocksize = 4096
++inode_size = 256
++inode_ratio = 16384
++
++[fs_types]
++ext4 = {
++    features = has_journal,extent,huge_file,flex_bg,metadata_csum,metadata_csum_seed,64bit,dir_nlink,extra_isize
++    inode_size = 256
++}
++"""
++
++    with tempfile.NamedTemporaryFile(
++        dir=work_dir, suffix="mke2fs.conf") as conf_file:
++      conf_file.write(mke2fs_config)
++      conf_file.flush()
++      RunCommand(cmd, args.verbose, {
++          'MKE2FS_CONFIG': conf_file.name,
++          'E2FSPROGS_FAKE_TIME': '1',
++      })
+ 
+     # Compile the file context into the binary form
+     compiled_file_contexts = os.path.join(work_dir, 'file_contexts.bin')

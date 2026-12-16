@@ -1,0 +1,21 @@
+# Never commit firmware, apps, keys, dumps or logs
+*.img
+*.raw
+*.bin
+*.mbn
+*.elf
+*.apk
+*.jar
+*.so
+*.zip
+*.ogg
+*.wav
+*.gz
+*.tgz
+*.p12
+*.pk8
+*.pem
+*.jks
+*.keystore
+*.log
+kernel

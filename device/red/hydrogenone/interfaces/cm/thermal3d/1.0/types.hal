@@ -1,0 +1,13 @@
+// Reconstructed from RED Hydrogen One stock firmware (PPR1.180610.011) so the
+// Android 11 framework can talk to RED's prebuilt vendor HAL. Method order
+// defines the transaction codes and must match the stock vendor service.
+
+package vendor.cm.hardware.thermal3d@1.0;
+
+enum Color : int32_t {
+    RED = 0,
+    GREEN = 1,
+    BLUE = 2,
+    BLACK = 3,
+    MAX = 4,
+};

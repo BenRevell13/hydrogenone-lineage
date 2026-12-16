@@ -1,0 +1,58 @@
+# LineageOS 18.1 (Android 11) for the RED Hydrogen One
+
+An unofficial, work-in-progress port of LineageOS 18.1 to the RED Hydrogen One
+(`hydrogenone`, Snapdragon 835 / msm8998), including its glasses-free 3D display
+and 3D camera. RED stopped updating the phone at Android 9.
+
+This repository holds our source changes only. It contains **no ready-made ROM
+and no files from RED, Leia, Qualcomm or Google**; see
+[docs/PROPRIETARY-FILES.md](docs/PROPRIETARY-FILES.md).
+
+**This is a development project. Flashing can erase or break your phone. Read
+[docs/WARNINGS.md](docs/WARNINGS.md) first, especially about the `ftd` partition.**
+
+## Status
+
+Tested on one H1A1000 with the stock Android 9 vendor partition and kernel.
+
+| Works | Notes |
+|---|---|
+| 3D display, 3D boot animation | Leia service re-implemented in the Android 11 framework |
+| RED camera, 3D/4V photo and video, 4K video | RED's own app; calibration is read from `ftd` |
+| Calls, LTE data, call audio | |
+| VoLTE | RED's Android 9 IMS app, patched; tested on one carrier |
+| Fingerprint, screen lock, storage encryption | |
+| Two-stage camera button, NFC tag reading | |
+| Wi-Fi, sound | |
+
+| Not working or not tested | |
+|---|---|
+| Video calling, Wi-Fi calling | not ported |
+| Emergency calls over VoLTE | **untested, do not rely on this phone for them** |
+| Automatic brightness in 3D mode | RED's version is not ported |
+| NFC payments, second SIM, H1T1000 model | untested |
+
+**Security:** the Android code gets LineageOS's fixes, but the kernel, drivers
+and firmware are RED's from 2018-2019 and have known holes. Settings shows the
+official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
+
+## Layout
+
+- `device/red/hydrogenone/`: device tree
+- `patches/`: changes to LineageOS projects. `BASES.txt` lists the commits they were made on.
+- `tools/`: scripts for editing the vendor image, the RED launcher and the IMS app
+- `apply.sh`: copies the device tree and applies the patches
+- `docs/`: building, design notes, missing files, newer Android versions
+
+## Help wanted
+
+1. **Kernel source.** We have not found RED's source for its `4.4.153` kernel. If
+   you have it, or know who to ask, please open an issue.
+2. msm8998 experience: moving the phone to a source-built kernel and then
+   Android 15. See [docs/NEWER-ANDROID.md](docs/NEWER-ANDROID.md).
+3. Testers with an H1T1000 or another carrier.
+
+## Licence
+
+Our own files are under the Apache License 2.0 (`LICENSE`). Each patch is under the
+licence of the project that it changes. Not affiliated with RED, Leia or LineageOS.

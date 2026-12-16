@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="com.cloudminds.camera">
+        <permission name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"/>
+        <permission name="android.permission.WRITE_MEDIA_STORAGE"/>
+    </privapp-permissions>
+    <!-- Uses Qualcomm extensions of android.hardware.Camera.Parameters. -->
+    <hidden-api-whitelisted-app package="com.cloudminds.camera"/>
+</permissions>

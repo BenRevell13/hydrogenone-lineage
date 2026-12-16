@@ -1,0 +1,7 @@
+# RED stock properties that apps and vendor media services must be able to read.
+# The camera app reads media.settings.xml to find RED's 4K video profiles.
+media.settings.xml              u:object_r:exported3_default_prop:s0 exact string
+vidc.enc.dcvs.extra-buff-count  u:object_r:exported3_default_prop:s0 exact int
+# Model number from the factory data (H1A1000 / H1T1000), shown in Settings.
+ro.hydrogenone.model            u:object_r:exported3_default_prop:s0 exact string
+ro.hydrogenone.source_date      u:object_r:exported3_default_prop:s0 exact string

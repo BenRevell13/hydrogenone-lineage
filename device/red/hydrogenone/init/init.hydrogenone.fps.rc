@@ -1,0 +1,5 @@
+# Fingerprint HAL (fps_hal, groups system input) sends key events through
+# /dev/uinput, which Android 11 gives to uhid:uhid. Stock Pie let group input
+# use it. Verified with a cold boot on 2026-12-10: no keystore hang.
+on boot
+    chown uhid input /dev/uinput

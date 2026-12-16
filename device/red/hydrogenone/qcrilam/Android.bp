@@ -1,0 +1,13 @@
+// Passes voice-call parameters (vsid/call_state) from Qualcomm's RIL to the
+// audio HAL. Without it calls connect but are silent in both directions.
+android_app {
+    name: "QcRilAm",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    static_libs: ["vendor.qti.hardware.radio.am-V1.0-java"],
+    optimize: {
+        enabled: false,
+    },
+}

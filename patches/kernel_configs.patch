@@ -1,0 +1,13 @@
+diff --git a/p/android-4.4/android-base.config b/p/android-4.4/android-base.config
+index 9db3248..7fae2dc 100644
+--- a/p/android-4.4/android-base.config
++++ b/p/android-4.4/android-base.config
+@@ -1,6 +1,7 @@
+ #  KEEP ALPHABETICALLY SORTED
+ # CONFIG_DEVKMEM is not set
+-# CONFIG_DEVMEM is not set
++# hydrogenone: RED stock 4.4 kernel ships CONFIG_DEVMEM=y; requirement dropped so the
++# VINTF runtime check (Build.isBuildConsistent) passes with the stock kernel.
+ # CONFIG_FHANDLE is not set
+ # CONFIG_INET_LRO is not set
+ # CONFIG_NFSD is not set

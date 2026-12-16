@@ -1,0 +1,166 @@
+diff --git a/res/color/hydrogen_switch_thumb.xml b/res/color/hydrogen_switch_thumb.xml
+new file mode 100644
+index 0000000..21649eb
+--- /dev/null
++++ b/res/color/hydrogen_switch_thumb.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_checked="true" android:color="#FFF01414" />
++    <item android:color="#FF9A9A9E" />
++</selector>
+diff --git a/res/color/hydrogen_switch_track.xml b/res/color/hydrogen_switch_track.xml
+new file mode 100644
+index 0000000..18668c7
+--- /dev/null
++++ b/res/color/hydrogen_switch_track.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_checked="true" android:color="#80F01414" />
++    <item android:color="#FF4A4A4E" />
++</selector>
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 5aa9c8e..fbb7fb4 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -15,6 +15,8 @@
+ -->
+ 
+ <resources>
+-    <color name="switchbar_switch_track_tint">#82000000</color>
+-    <color name="switchbar_switch_thumb_tint">@android:color/black</color>
++    <color name="switchbar_switch_track_tint">@color/hydrogen_switch_track</color>
++    <color name="switchbar_switch_thumb_tint">@color/hydrogen_switch_thumb</color>
++    <color name="hydrogen_switchbar_active">#FF2A0606</color>
++    <color name="switchbar_background_color">#FF161618</color>
+ </resources>
+diff --git a/res/values-night/themes.xml b/res/values-night/themes.xml
+index 0d03073..b712b26 100644
+--- a/res/values-night/themes.xml
++++ b/res/values-night/themes.xml
+@@ -17,6 +17,6 @@
+ 
+ <resources>
+     <style name="ThemeOverlay.SwitchBar.Settings" parent="ThemeOverlay.SwitchBar.Settings.Base">
+-        <item name="android:textColorPrimaryInverse">@android:color/black</item>
++        <item name="android:textColorPrimaryInverse">@android:color/white</item>
+     </style>
+ </resources>
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index 6210b9e..8626ec9 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -16,6 +16,7 @@
+ 	limitations under the License.
+ -->
+ <resources>
++    <color name="hydrogen_switchbar_active">#FFC70000</color>
+     <color name="switchbar_background_color">@*android:color/material_grey_600</color>
+     <color name="switchbar_switch_track_tint">#BFFFFFFF</color>
+     <color name="switchbar_switch_thumb_tint">@android:color/white</color>
+diff --git a/res/values/themes.xml b/res/values/themes.xml
+index 3a37ef0..594c0cb 100644
+--- a/res/values/themes.xml
++++ b/res/values/themes.xml
+@@ -60,7 +60,7 @@
+         <item name="switchBarMarginStart">@dimen/switchbar_margin_start</item>
+         <item name="switchBarMarginEnd">@dimen/switchbar_margin_end</item>
+         <item name="switchBarBackgroundColor">@color/switchbar_background_color</item>
+-        <item name="switchBarBackgroundActivatedColor">?android:attr/colorAccent</item>
++        <item name="switchBarBackgroundActivatedColor">@color/hydrogen_switchbar_active</item>
+     </style>
+ 
+     <style name="ThemeOverlay.SwitchBar.Settings" parent="ThemeOverlay.SwitchBar.Settings.Base"/>
+diff --git a/src/org/lineageos/lineageparts/PartsActivity.java b/src/org/lineageos/lineageparts/PartsActivity.java
+index e3e4566..9397c0f 100644
+--- a/src/org/lineageos/lineageparts/PartsActivity.java
++++ b/src/org/lineageos/lineageparts/PartsActivity.java
+@@ -119,6 +119,10 @@ public class PartsActivity extends FragmentActivity implements
+ 
+         if (getActionBar() != null) {
+             getActionBar().setDisplayHomeAsUpEnabled(true);
++            if (org.lineageos.lineageparts.widget.HydrogenHeaderDrawable.isNight(this)) {
++                getActionBar().setBackgroundDrawable(
++                        new org.lineageos.lineageparts.widget.HydrogenHeaderDrawable(this));
++            }
+         }
+     }
+ 
+diff --git a/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java b/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java
+new file mode 100644
+index 0000000..bd44f07
+--- /dev/null
++++ b/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java
+@@ -0,0 +1,71 @@
++package org.lineageos.lineageparts.widget;
++
++import android.content.Context;
++import android.content.res.Configuration;
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.BitmapShader;
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.Shader;
++import android.graphics.drawable.Drawable;
++
++import org.lineageos.lineageparts.R;
++
++/**
++ * RED Hydrogen One page header: carbon fibre with a red line below. It has no size of its own, so
++ * it never makes the view behind it taller.
++ */
++public class HydrogenHeaderDrawable extends Drawable {
++    private final Paint mCarbon = new Paint();
++    private final Paint mLine = new Paint();
++    private final float mLineHeight;
++
++    public HydrogenHeaderDrawable(Context context) {
++        Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(),
++                R.drawable.hydrogen_carbon);
++        if (bitmap != null) {
++            mCarbon.setShader(new BitmapShader(bitmap, Shader.TileMode.REPEAT,
++                    Shader.TileMode.REPEAT));
++        } else {
++            mCarbon.setColor(0xFF000000);
++        }
++        mLine.setColor(0xFFC70000);
++        mLineHeight = 2 * context.getResources().getDisplayMetrics().density;
++    }
++
++    /** The inner pages keep the normal header when the dark theme is off. */
++    public static boolean isNight(Context context) {
++        return (context.getResources().getConfiguration().uiMode
++                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
++    }
++
++    @Override
++    public void draw(Canvas canvas) {
++        Rect b = getBounds();
++        canvas.drawRect(b, mCarbon);
++        canvas.drawRect(b.left, b.bottom - mLineHeight, b.right, b.bottom, mLine);
++    }
++
++    @Override
++    public void setAlpha(int alpha) {
++        mCarbon.setAlpha(alpha);
++        mLine.setAlpha(alpha);
++        invalidateSelf();
++    }
++
++    @Override
++    public void setColorFilter(ColorFilter filter) {
++        mCarbon.setColorFilter(filter);
++        mLine.setColorFilter(filter);
++        invalidateSelf();
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSLUCENT;
++    }
++}

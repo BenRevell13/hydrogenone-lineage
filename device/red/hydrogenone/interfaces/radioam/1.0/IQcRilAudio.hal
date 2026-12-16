@@ -1,0 +1,10 @@
+// Reconstructed from the stock vendor.qti.hardware.radio.am@1.0.so. Method order
+// and oneway-ness must match the stock vendor RIL (transaction codes 1, 2).
+package vendor.qti.hardware.radio.am@1.0;
+
+import IQcRilAudioCallback;
+
+interface IQcRilAudio {
+    oneway setCallback(IQcRilAudioCallback callback);
+    oneway setError(AudioError errorCode);
+};

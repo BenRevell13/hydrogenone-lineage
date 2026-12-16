@@ -1,0 +1,12 @@
+hidl_interface {
+    name: "vendor.cm.hardware.thermal3d@1.0",
+    root: "vendor.cm.hardware",
+    srcs: [
+        "types.hal",
+        "IThermal3d.hal",
+    ],
+    interfaces: [
+        "android.hidl.base@1.0",
+    ],
+    gen_java: true,
+}

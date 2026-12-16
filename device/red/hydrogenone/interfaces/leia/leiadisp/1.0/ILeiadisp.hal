@@ -1,0 +1,18 @@
+// Reconstructed from RED Hydrogen One stock firmware (PPR1.180610.011) so the
+// Android 11 framework can talk to RED's prebuilt vendor HAL. Method order
+// defines the transaction codes and must match the stock vendor service.
+
+package vendor.leia.hardware.leiadisp@1.0;
+
+import ILeiadispCallback;
+
+interface ILeiadisp {
+    /* Panel display mode for SDM (0 = 2D, 5 = 3D on stock). code 1 */
+    setColorMode(int32_t mode) generates (Status status);
+    /* 3D (lightfield) backlight, ARGB colour as used by the lights HAL. code 2 */
+    setLight(int32_t color) generates (Status status);
+    /* mode: 2 = 2D, 3 = 3D; current limit in mA. code 3 */
+    setLightLimit(int32_t mode, int32_t milliamps) generates (Status status);
+    /* code 4 */
+    subscribeToThermalEvents(ILeiadispCallback callback) generates (Status status);
+};

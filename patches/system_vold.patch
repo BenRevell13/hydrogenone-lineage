@@ -1,0 +1,119 @@
+diff --git a/cryptfs.cpp b/cryptfs.cpp
+index 3c6ed15..e80112e 100644
+--- a/cryptfs.cpp
++++ b/cryptfs.cpp
+@@ -348,32 +348,56 @@ static int get_keymaster_hw_fde_passwd(const char* passwd, unsigned char* newpw,
+                                   unsigned char* salt,
+                                   const struct crypt_mnt_ftr *ftr)
+ {
+-    /* if newpw updated, return 0
+-     * if newpw not updated return -1
+-     */
+     int rc = -1;
+ 
+-    if (should_use_keymaster()) {
+-        if (scrypt_keymaster(passwd, salt, newpw, (void*)ftr)) {
++    int use_km = should_use_keymaster();
++
++    SLOGE("PROJECT_HYDROGEN_FDE should_use_keymaster=%d", use_km);
++
++    if (use_km) {
++        int scrypt_rc = scrypt_keymaster(passwd, salt, newpw, (void*)ftr);
++
++        SLOGE("PROJECT_HYDROGEN_FDE scrypt_keymaster rc=%d", scrypt_rc);
++
++        if (scrypt_rc) {
+             SLOGE("scrypt failed");
+         } else {
+             rc = 0;
+         }
+     }
+ 
++    SLOGE("PROJECT_HYDROGEN_FDE get_keymaster_hw_fde_passwd rc=%d", rc);
++
+     return rc;
+ }
+ 
+-static int verify_hw_fde_passwd(const char *passwd, struct crypt_mnt_ftr* crypt_ftr)
++static int verify_hw_fde_passwd(const char *passwd,
++                                struct crypt_mnt_ftr* crypt_ftr)
+ {
+     unsigned char newpw[32] = {0};
+     int key_index;
+-    if (get_keymaster_hw_fde_passwd(passwd, newpw, crypt_ftr->salt, crypt_ftr))
+-        key_index = set_hw_device_encryption_key(passwd,
+-                                           (char*) crypt_ftr->crypto_type_name);
+-    else
+-        key_index = set_hw_device_encryption_key((const char*)newpw,
+-                                           (char*) crypt_ftr->crypto_type_name);
++
++    int km_rc = get_keymaster_hw_fde_passwd(
++        passwd, newpw, crypt_ftr->salt, crypt_ftr);
++
++    SLOGE("PROJECT_HYDROGEN_FDE verify_hw km_rc=%d", km_rc);
++
++    if (km_rc) {
++        SLOGE("PROJECT_HYDROGEN_FDE using raw password");
++
++        key_index = set_hw_device_encryption_key(
++            passwd, (char*)crypt_ftr->crypto_type_name);
++    } else {
++        SLOGE("PROJECT_HYDROGEN_FDE using keymaster-derived password");
++
++        key_index = set_hw_device_encryption_key(
++            (const char*)newpw,
++            (char*)crypt_ftr->crypto_type_name);
++    }
++
++    SLOGE("PROJECT_HYDROGEN_FDE set_hw_device_encryption_key key_index=%d",
++          key_index);
++
+     return key_index;
+ }
+ 
+@@ -2126,6 +2150,8 @@ static int test_mount_hw_encrypted_fs(struct crypt_mnt_ftr* crypt_ftr,
+     int key_index = 0;
+     if(is_hw_disk_encryption((char*)crypt_ftr->crypto_type_name)) {
+         key_index = verify_and_update_hw_fde_passwd(passwd, crypt_ftr);
++        SLOGE("PROJECT_HYDROGEN_FDE verify_and_update key_index=%d failed_count=%u",
++      key_index, crypt_ftr->failed_decrypt_count);
+         if (key_index < 0) {
+             rc = crypt_ftr->failed_decrypt_count;
+             goto errout;
+@@ -3501,20 +3527,31 @@ out:
+  */
+ int cryptfs_mount_default_encrypted(void) {
+     int crypt_type = cryptfs_get_password_type();
++
++    SLOGE("PROJECT_HYDROGEN_FDE crypt_type=%d", crypt_type);
++
+     if (crypt_type < 0 || crypt_type > CRYPT_TYPE_MAX_TYPE) {
+         SLOGE("Bad crypt type - error");
+     } else if (crypt_type != CRYPT_TYPE_DEFAULT) {
++        SLOGE("PROJECT_HYDROGEN_FDE password is NOT default");
+         SLOGD(
+             "Password is not default - "
+             "starting min framework to prompt");
+         property_set("vold.decrypt", "trigger_restart_min_framework");
+         return 0;
+-    } else if (cryptfs_check_passwd(DEFAULT_PASSWORD) == 0) {
+-        SLOGD("Password is default - restarting filesystem");
+-        cryptfs_restart_internal(0);
+-        return 0;
+     } else {
+-        SLOGE("Encrypted, default crypt type but can't decrypt");
++        int rc = cryptfs_check_passwd(DEFAULT_PASSWORD);
++
++        SLOGE("PROJECT_HYDROGEN_FDE default_password rc=%d", rc);
++
++        if (rc == 0) {
++            SLOGE("PROJECT_HYDROGEN_FDE default password accepted");
++            SLOGD("Password is default - restarting filesystem");
++            cryptfs_restart_internal(0);
++            return 0;
++        } else {
++            SLOGE("PROJECT_HYDROGEN_FDE default crypt type but decrypt failed");
++        }
+     }
+ 
+     /** Corrupt. Allow us to boot into framework, which will detect bad

@@ -1,0 +1,11 @@
+diff --git a/common.mk b/common.mk
+new file mode 100644
+index 0000000..57b0619
+--- /dev/null
++++ b/common.mk
+@@ -0,0 +1,5 @@
++# Qualcomm CAF project path mappings for msm8998
++
++$(call project-set-path-variant,qcom-audio,hardware/qcom-caf/msm8998/audio)
++$(call project-set-path-variant,qcom-display,hardware/qcom-caf/msm8998/display)
++$(call project-set-path-variant,qcom-media,hardware/qcom-caf/msm8998/media)

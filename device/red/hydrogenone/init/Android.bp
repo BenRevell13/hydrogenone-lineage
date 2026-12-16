@@ -1,0 +1,17 @@
+prebuilt_etc {
+    name: "init.hydrogenone.ftd.rc",
+    src: "init.hydrogenone.ftd.rc",
+    sub_dir: "init",
+}
+
+prebuilt_etc {
+    name: "init.hydrogenone.fps.rc",
+    src: "init.hydrogenone.fps.rc",
+    sub_dir: "init",
+}
+
+prebuilt_etc {
+    name: "init.hydrogenone.model.rc",
+    src: "init.hydrogenone.model.rc",
+    sub_dir: "init",
+}

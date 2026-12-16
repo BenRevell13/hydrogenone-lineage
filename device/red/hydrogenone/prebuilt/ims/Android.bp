@@ -1,0 +1,10 @@
+// RED's Android 9 IMS (VoLTE) service, patched for Android 11.
+// Made by hydrogenone/work/ims/build.sh; video calling is not supported.
+android_app_import {
+    name: "ImsHydrogenOne",
+    apk: "ims-hydrogenone.apk",
+    certificate: "platform",
+    dex_preopt: {
+        enabled: false,
+    },
+}

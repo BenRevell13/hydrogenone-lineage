@@ -1,0 +1,20 @@
+// RED's stock launcher (com.cloudminds.launcher3, Launcher3 fork from the
+// Hydrogen One Pie firmware), with its bundled Pie SystemUI shared-lib wrappers
+// adapted to Android 11 by hydrogenone/tools/patch-cloudminds-launcher.py
+// (stock APK kept in hydrogenone/stock-launcher/). Re-signed by the build.
+android_app_import {
+    name: "CloudmindsLauncher",
+    apk: "CloudmindsLauncher.apk",
+    certificate: "testkey",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    required: ["privapp-permissions-cloudminds-launcher.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-cloudminds-launcher.xml",
+    src: "privapp-permissions-cloudminds-launcher.xml",
+    sub_dir: "permissions",
+}

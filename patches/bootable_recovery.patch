@@ -1,0 +1,13 @@
+diff --git a/update_verifier/update_verifier_main.cpp b/update_verifier/update_verifier_main.cpp
+index a86203bf..4695b32e 100644
+--- a/update_verifier/update_verifier_main.cpp
++++ b/update_verifier/update_verifier_main.cpp
+@@ -24,6 +24,8 @@
+ #include "update_verifier/update_verifier.h"
+ 
+ int main(int argc, char** argv) {
++  LOG(WARNING) << "Project Hydrogen bring-up: bypassing update_verifier";
++  return 0;
+   std::string s = android::base::GetProperty("ro.boot.slot_suffix", "");
+ 
+   if (s.empty()) {

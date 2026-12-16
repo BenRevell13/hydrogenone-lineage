@@ -1,0 +1,12 @@
+// The app itself is in Android.mk: it has to be installed byte for byte.
+prebuilt_etc {
+    name: "privapp-permissions-cloudminds-camera.xml",
+    src: "privapp-permissions-cloudminds-camera.xml",
+    sub_dir: "permissions",
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-red-camera-lab.xml",
+    src: "privapp-permissions-red-camera-lab.xml",
+    sub_dir: "permissions",
+}

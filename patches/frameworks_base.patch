@@ -1,0 +1,3076 @@
+diff --git a/cmds/bootanimation/BootAnimation.cpp b/cmds/bootanimation/BootAnimation.cpp
+index 83f70166af6..33ab1682280 100644
+--- a/cmds/bootanimation/BootAnimation.cpp
++++ b/cmds/bootanimation/BootAnimation.cpp
+@@ -895,6 +895,12 @@ bool BootAnimation::parseAnimationDesc(Animation& animation)  {
+             animation.width = width;
+             animation.height = height;
+             animation.fps = fps;
++            // RED extension: "w h fps x y 3d" places the frames at a fixed position.
++            int offsetX = 0, offsetY = 0, is3d = 0;
++            if (sscanf(l, "%*d %*d %*d %d %d %d", &offsetX, &offsetY, &is3d) == 3) {
++                animation.offsetX = offsetX;
++                animation.offsetY = offsetY;
++            }
+         } else if (sscanf(l, " %c %d %d %" STRTO(ANIM_PATH_MAX) "s #%6s %16s %16s",
+                           &pathType, &count, &pause, path, color, clockPos1, clockPos2) >= 4) {
+             //SLOGD("> type=%c, count=%d, pause=%d, path=%s, color=%s, clockPos1=%s, clockPos2=%s",
+@@ -978,6 +984,8 @@ bool BootAnimation::preloadZip(Animation& animation) {
+                                 } else if (leaf == "trim.txt") {
+                                     part.trimData.setTo((char const*)map->getDataPtr(),
+                                                         map->getDataLength());
++                                } else if (leaf == "bg.png") {
++                                    part.bgMap = map;
+                                 } else {
+                                     Animation::Frame frame;
+                                     frame.name = leaf;
+@@ -1134,6 +1142,17 @@ bool BootAnimation::playAnimation(const Animation& animation) {
+             continue; //to next part
+         }
+ 
++        GLuint bgTexture = 0;
++        int bgWidth = 0, bgHeight = 0;
++        if (part.bgMap != nullptr) {
++            glGenTextures(1, &bgTexture);
++            glBindTexture(GL_TEXTURE_2D, bgTexture);
++            glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++            glTexParameterx(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++            initTexture(part.bgMap, &bgWidth, &bgHeight);
++            glBindTexture(GL_TEXTURE_2D, 0);
++        }
++
+         for (int r=0 ; !part.count || r<part.count ; r++) {
+             // Exit any non playuntil complete parts immediately
+             if(exitPending() && !part.playUntilComplete)
+@@ -1150,8 +1169,10 @@ bool BootAnimation::playAnimation(const Animation& animation) {
+             for (size_t j=0 ; j<fcount && (!exitPending() || part.playUntilComplete) ; j++) {
+                 processDisplayEvents();
+ 
+-                const int animationX = (mWidth - animation.width) / 2;
+-                const int animationY = (mHeight - animation.height) / 2;
++                const int animationX = animation.offsetX >= 0 ?
++                        animation.offsetX : (mWidth - animation.width) / 2;
++                const int animationY = animation.offsetY >= 0 ?
++                        animation.offsetY : (mHeight - animation.height) / 2;
+ 
+                 const Animation::Frame& frame(part.frames[j]);
+                 nsecs_t lastFrame = systemTime();
+@@ -1184,6 +1205,11 @@ bool BootAnimation::playAnimation(const Animation& animation) {
+                     }
+                     glDisable(GL_SCISSOR_TEST);
+                 }
++                if (bgTexture != 0) {
++                    glBindTexture(GL_TEXTURE_2D, bgTexture);
++                    glDrawTexiOES(0, mHeight - bgHeight, 0, bgWidth, bgHeight);
++                    glBindTexture(GL_TEXTURE_2D, part.count != 1 ? frame.tid : 0);
++                }
+                 // specify the y center as ceiling((mHeight - frame.trimHeight) / 2)
+                 // which is equivalent to mHeight - (yc + frame.trimHeight)
+                 glDrawTexiOES(xc, mHeight - (yc + frame.trimHeight),
+diff --git a/cmds/bootanimation/BootAnimation.h b/cmds/bootanimation/BootAnimation.h
+index 6ba7fd450fb..f47e3e303b1 100644
+--- a/cmds/bootanimation/BootAnimation.h
++++ b/cmds/bootanimation/BootAnimation.h
+@@ -88,10 +88,15 @@ public:
+             uint8_t* audioData;
+             int audioLength;
+             Animation* animation;
++            // RED: optional full-screen picture (bg.png) drawn behind the frames.
++            FileMap* bgMap = nullptr;
+         };
+         int fps;
+         int width;
+         int height;
++        // RED: fixed position of the frames from the top left; -1 centres them.
++        int offsetX = -1;
++        int offsetY = -1;
+         Vector<Part> parts;
+         String8 audioConf;
+         String8 fileName;
+diff --git a/cmds/bootanimation/audioplay.cpp b/cmds/bootanimation/audioplay.cpp
+index c5e16c6b7de..1ce2149b3da 100644
+--- a/cmds/bootanimation/audioplay.cpp
++++ b/cmds/bootanimation/audioplay.cpp
+@@ -24,6 +24,11 @@
+ 
+ #include <string.h>
+ 
++#include <atomic>
++#include <memory>
++#include <mutex>
++#include <thread>
++
+ #include <utils/Log.h>
+ #include <utils/threads.h>
+ 
+@@ -360,21 +365,42 @@ public:
+         if (playNumber == 0 && part.audioData && playSoundsAllowed()) {
+             ALOGD("playing clip for part%d, size=%d",
+                   partNumber, part.audioLength);
+-            // Block until the audio engine is finished initializing.
+-            if (initAudioThread != nullptr) {
+-                initAudioThread->join();
+-            }
+-            audioplay::playClip(part.audioData, part.audioLength);
++            // Wait for the audio engine on a separate thread, so that slow or
++            // unavailable audio never holds up the animation itself.
++            std::thread([state = mState, init = initAudioThread,
++                         data = part.audioData, length = part.audioLength] {
++                if (init != nullptr) {
++                    init->join();
++                }
++                std::lock_guard<std::mutex> lock(state->lock);
++                if (!state->shutdown) {
++                    audioplay::playClip(data, length);
++                }
++            }).detach();
+         }
+     };
+ 
+     void shutdown() override {
++        mState->shutdown = true;
++        // If audio is still starting up, leave the cleanup to process exit.
++        std::unique_lock<std::mutex> lock(mState->lock, std::try_to_lock);
++        if (!lock.owns_lock() ||
++                (initAudioThread != nullptr && initAudioThread->isRunning())) {
++            ALOGW("audio still busy at shutdown, skipping cleanup");
++            return;
++        }
+         // we've finally played everything we're going to play
+         audioplay::setPlaying(false);
+         audioplay::destroy();
+     };
+ 
+ private:
++    struct PlaybackState {
++        std::mutex lock;  // held while starting a clip
++        std::atomic<bool> shutdown{false};
++    };
++
++    std::shared_ptr<PlaybackState> mState = std::make_shared<PlaybackState>();
+     sp<InitAudioThread> initAudioThread = nullptr;
+ };
+ 
+diff --git a/config/hiddenapi-greylist-packages.txt b/config/hiddenapi-greylist-packages.txt
+index 986d2591a00..66048c42078 100644
+--- a/config/hiddenapi-greylist-packages.txt
++++ b/config/hiddenapi-greylist-packages.txt
+@@ -41,3 +41,4 @@ org.apache.xpath.patterns
+ org.apache.xpath.res
+ org.ccil.cowan.tagsoup
+ org.ccil.cowan.tagsoup.jaxp
++android.leia
+diff --git a/core/java/android/app/Notification.java b/core/java/android/app/Notification.java
+index adf62133b1e..0c1d60025e0 100644
+--- a/core/java/android/app/Notification.java
++++ b/core/java/android/app/Notification.java
+@@ -5352,7 +5352,7 @@ public class Notification implements Parcelable
+             if (isColorized(p)) {
+                 setTextViewColorPrimary(contentView, R.id.app_name_text, p);
+             } else {
+-                contentView.setTextColor(R.id.app_name_text, getSecondaryTextColor(p));
++                contentView.setTextColor(R.id.app_name_text, mInNightMode ? 0xFFFF4A40 : 0xFFC70000);
+             }
+         }
+ 
+diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
+index e599a5ce81e..c36d545f6d4 100644
+--- a/core/java/android/app/SystemServiceRegistry.java
++++ b/core/java/android/app/SystemServiceRegistry.java
+@@ -92,6 +92,8 @@ import android.hardware.input.InputManager;
+ import android.hardware.iris.IIrisService;
+ import android.hardware.iris.IrisManager;
+ import android.hardware.lights.LightsManager;
++import android.leia.ILeiaLightsService;
++import android.leia.LeiaManager;
+ import android.hardware.location.ContextHubManager;
+ import android.hardware.radio.RadioManager;
+ import android.hardware.usb.IUsbManager;
+@@ -1295,6 +1297,19 @@ public final class SystemServiceRegistry {
+                     throws ServiceNotFoundException {
+                     return new LightsManager(ctx);
+                 }});
++        // Hydrogen One lightfield backlight. Returns null (and is retried) until
++        // LightsService has published the binder at boot.
++        registerService(LeiaManager.SERVICE_NAME, LeiaManager.class,
++                new CachedServiceFetcher<LeiaManager>() {
++            @Override
++            public LeiaManager createService(ContextImpl ctx) {
++                IBinder b = ServiceManager.getService(LeiaManager.SERVICE_NAME);
++                if (b == null) {
++                    return null;
++                }
++                return new LeiaManager(ctx.getOuterContext(),
++                        ILeiaLightsService.Stub.asInterface(b));
++            }});
+         registerService(Context.INCREMENTAL_SERVICE, IncrementalManager.class,
+                 new CachedServiceFetcher<IncrementalManager>() {
+                     @Override
+diff --git a/core/java/android/leia/ILeiaLightsService.aidl b/core/java/android/leia/ILeiaLightsService.aidl
+new file mode 100644
+index 00000000000..fb3e2f8ab56
+--- /dev/null
++++ b/core/java/android/leia/ILeiaLightsService.aidl
+@@ -0,0 +1,42 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.leia;
++
++/**
++ * Binder interface of the "leia_lights_service" published by LightsService on
++ * the RED Hydrogen One. Apps reach it through RED's com.leia.android.lights
++ * shared library, which was compiled against the stock (Android 9) interface:
++ * the method order below fixes the transaction codes and must not change.
++ *
++ * Backlight modes: 1 = transition, 2 = 2D, 3 = 3D.
++ *
++ * {@hide}
++ */
++interface ILeiaLightsService {
++    void setBrightnessLevel(int level);                  // 1
++    void setBacklightMode(int mode);                     // 2
++    boolean is3DModeAvailable();                         // 3
++    void setBacklightTransition(float ratio2d, float ratio3d); // 4
++    int getBacklightMode();                              // 5
++    float[] getBacklightRatios(int mode);                // 6
++    void setBoostMode(int level);                        // 7
++    void disableBoostMode();                             // 8
++    void setColorProfile(int mode, int profile);         // 9
++    void setOverbright(boolean active);                  // 10
++    void setUIOverlay(int source, boolean active);       // 11
++    int get2dFallbackReason();                           // 12
++}
+diff --git a/core/java/android/leia/LeiaManager.java b/core/java/android/leia/LeiaManager.java
+new file mode 100644
+index 00000000000..4aa40a2673e
+--- /dev/null
++++ b/core/java/android/leia/LeiaManager.java
+@@ -0,0 +1,133 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package android.leia;
++
++import android.content.Context;
++import android.os.RemoteException;
++import android.util.Slog;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * Client for the Hydrogen One lightfield (3D) backlight service, obtained with
++ * {@code context.getSystemService(LeiaManager.SERVICE_NAME)}. Same API as RED's
++ * stock Android 9 class.
++ *
++ * {@hide}
++ */
++public class LeiaManager {
++    private static final String TAG = LeiaManager.class.getSimpleName();
++
++    /** Service name used with ServiceManager and Context#getSystemService. */
++    public static final String SERVICE_NAME = "leia_lights_service";
++
++    public static final int BACKLIGHT_MODE_TRANSITION = 1;
++    public static final int BACKLIGHT_MODE_2D = 2;
++    public static final int BACKLIGHT_MODE_3D = 3;
++
++    public static int OVERLAY_SOURCE_HEADS_UP = 1;
++    public static int OVERLAY_SOURCE_VOLUME = 2;
++
++    public interface BacklightEventListener {
++        void onBacklightModeChanged(int mode);
++    }
++
++    private final Context mContext;
++    private final ILeiaLightsService mService;
++    private final List<BacklightEventListener> mBacklightEventListeners = new ArrayList<>();
++    private boolean mBoostMode;
++
++    public LeiaManager(Context context, ILeiaLightsService service) {
++        mContext = context;
++        mService = service;
++    }
++
++    public void setBrightnessLevel(int level) {
++        try {
++            mService.setBrightnessLevel(level);
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++    }
++
++    public void setBacklightMode(int mode) {
++        try {
++            mService.setBacklightMode(mode);
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++        for (BacklightEventListener l : mBacklightEventListeners) {
++            l.onBacklightModeChanged(mode);
++        }
++    }
++
++    public int getBacklightMode() {
++        try {
++            return mService.getBacklightMode();
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++            return -1;
++        }
++    }
++
++    public void setBoostMode(int level) {
++        mBoostMode = true;
++        try {
++            mService.setBoostMode(level);
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++    }
++
++    public void disableBoostMode() {
++        try {
++            mService.disableBoostMode();
++            mBoostMode = false;
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++    }
++
++    public boolean isBoostMode() {
++        return mBoostMode;
++    }
++
++    public void setOverbright(boolean active) {
++        try {
++            mService.setOverbright(active);
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++    }
++
++    public void setUIOverlay(int source, boolean active) {
++        try {
++            mService.setUIOverlay(source, active);
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Unable to contact the remote LeiaLightsService");
++        }
++    }
++
++    public void registerBacklightEventListener(BacklightEventListener listener) {
++        mBacklightEventListeners.add(listener);
++    }
++
++    public void unregisterBacklightEventListener(BacklightEventListener listener) {
++        mBacklightEventListeners.remove(listener);
++    }
++}
+diff --git a/core/java/android/os/Build.java b/core/java/android/os/Build.java
+index 8c6fca50fa8..760f328873a 100755
+--- a/core/java/android/os/Build.java
++++ b/core/java/android/os/Build.java
+@@ -1049,6 +1049,15 @@ public class Build {
+     /** Comma-separated tags describing the build, like "unsigned,debug". */
+     public static final String TAGS = getString("ro.build.tags");
+ 
++    /**
++     * Carrier variant of the RED Hydrogen One firmware ("ATT", "OPEN_MARKET", ...).
++     * Added by RED/Cloudminds in the stock framework and read by their apps
++     * (CloudmindsLauncher).
++     * @hide
++     */
++    @UnsupportedAppUsage
++    public static final String CM_BORQS_OPERATOR = getString("ro.cm.operator");
++
+     /** A string that uniquely identifies this build.  Do not attempt to parse this value. */
+     public static final String FINGERPRINT = deriveFingerprint();
+ 
+diff --git a/core/res/res/values-night/colors.xml b/core/res/res/values-night/colors.xml
+index 39cdce9cc46..3918cde21db 100644
+--- a/core/res/res/values-night/colors.xml
++++ b/core/res/res/values-night/colors.xml
+@@ -27,7 +27,7 @@
+     <color name="notification_default_color_dark">#ddffffff</color>
+ 
+     <!-- The background color of a notification card. -->
+-    <color name="notification_material_background_color">@color/black</color>
++    <color name="notification_material_background_color">#ff161618</color>
+ 
+     <color name="chooser_row_divider">@color/list_divider_color_dark</color>
+     <color name="chooser_gradient_background">@color/loading_gradient_background_color_dark</color>
+diff --git a/core/res/res/values/colors_device_defaults.xml b/core/res/res/values/colors_device_defaults.xml
+index 7a8f411992c..21d7656568a 100644
+--- a/core/res/res/values/colors_device_defaults.xml
++++ b/core/res/res/values/colors_device_defaults.xml
+@@ -19,18 +19,18 @@
+ <resources>
+     <color name="primary_device_default_dark">@color/primary_material_dark</color>
+     <color name="primary_device_default_light">@color/primary_material_light</color>
+-    <color name="primary_device_default_settings">@color/primary_material_settings</color>
++    <color name="primary_device_default_settings">#ff161618</color>
+     <color name="primary_device_default_settings_light">@color/primary_material_settings_light</color>
+     <color name="primary_dark_device_default_dark">@color/primary_dark_material_dark</color>
+     <color name="primary_dark_device_default_light">@color/primary_dark_material_light</color>
+-    <color name="primary_dark_device_default_settings">@color/primary_dark_material_settings</color>
++    <color name="primary_dark_device_default_settings">#ff000000</color>
+     <color name="primary_dark_device_default_settings_light">@color/primary_dark_material_settings_light</color>
+ 
+     <color name="navigation_bar_divider_device_default_settings">#1f000000</color>
+ 
+-    <color name="secondary_device_default_settings">@color/secondary_material_settings</color>
++    <color name="secondary_device_default_settings">#ff2a2a2d</color>
+     <color name="secondary_device_default_settings_light">@color/secondary_material_settings_light</color>
+-    <color name="tertiary_device_default_settings">@color/tertiary_material_settings</color>
++    <color name="tertiary_device_default_settings">#ff3a3a3e</color>
+     <color name="quaternary_device_default_settings">@color/quaternary_material_settings</color>
+ 
+     <color name="accent_device_default_light">@color/accent_material_light</color>
+diff --git a/core/res/res/values/dimens.xml b/core/res/res/values/dimens.xml
+index d165930d3c9..1380e812c22 100644
+--- a/core/res/res/values/dimens.xml
++++ b/core/res/res/values/dimens.xml
+@@ -42,9 +42,9 @@
+     <!-- Height of area above QQS where battery/time go -->
+     <dimen name="quick_qs_offset_height">48dp</dimen>
+     <!-- Total height of QQS (quick_qs_offset_height + 128) -->
+-    <dimen name="quick_qs_total_height">176dp</dimen>
++    <dimen name="quick_qs_total_height">190dp</dimen>
+     <!-- Total height of QQS with two rows to fit media player (quick_qs_offset_height + 176) -->
+-    <dimen name="quick_qs_total_height_with_media">224dp</dimen>
++    <dimen name="quick_qs_total_height_with_media">238dp</dimen>
+     <!-- Height of the bottom navigation / system bar. -->
+     <dimen name="navigation_bar_height">48dp</dimen>
+     <!-- Height of the bottom navigation bar in portrait; often the same as @dimen/navigation_bar_height -->
+diff --git a/opengl/java/android/opengl/GLSurfaceView.java b/opengl/java/android/opengl/GLSurfaceView.java
+index 75131b0f6b9..7329a18ae97 100644
+--- a/opengl/java/android/opengl/GLSurfaceView.java
++++ b/opengl/java/android/opengl/GLSurfaceView.java
+@@ -1415,7 +1415,8 @@ public class GLSurfaceView extends SurfaceView implements SurfaceHolder.Callback
+                             }
+ 
+                             if (mFinishDrawingRunnable != null) {
+-                                finishDrawingRunnable = mFinishDrawingRunnable;
++                                finishDrawingRunnable = mergeRunnables(
++                                        finishDrawingRunnable, mFinishDrawingRunnable);
+                                 mFinishDrawingRunnable = null;
+                             }
+ 
+@@ -1654,6 +1655,19 @@ public class GLSurfaceView extends SurfaceView implements SurfaceHolder.Callback
+             }
+         }
+ 
++        private Runnable mergeRunnables(Runnable first, Runnable second) {
++            if (first == null) {
++                return second;
++            }
++            if (second == null) {
++                return first;
++            }
++            return () -> {
++                first.run();
++                second.run();
++            };
++        }
++
+         public void requestRenderAndNotify(Runnable finishDrawing) {
+             synchronized(sGLThreadManager) {
+                 // If we are already on the GL thread, this means a client callback
+@@ -1667,7 +1681,10 @@ public class GLSurfaceView extends SurfaceView implements SurfaceHolder.Callback
+                 mWantRenderNotification = true;
+                 mRequestRender = true;
+                 mRenderComplete = false;
+-                mFinishDrawingRunnable = finishDrawing;
++                // An earlier request may still be pending (e.g. a rotation while the renderer
++                // is starting up). Every callback has to run, or the window never reports
++                // that it has been drawn and stays hidden without input focus.
++                mFinishDrawingRunnable = mergeRunnables(mFinishDrawingRunnable, finishDrawing);
+ 
+                 sGLThreadManager.notifyAll();
+             }
+diff --git a/packages/SettingsLib/AdaptiveIcon/src/com/android/settingslib/widget/AdaptiveIconShapeDrawable.java b/packages/SettingsLib/AdaptiveIcon/src/com/android/settingslib/widget/AdaptiveIconShapeDrawable.java
+index 4d7610cf97b..9417d5731ce 100644
+--- a/packages/SettingsLib/AdaptiveIcon/src/com/android/settingslib/widget/AdaptiveIconShapeDrawable.java
++++ b/packages/SettingsLib/AdaptiveIcon/src/com/android/settingslib/widget/AdaptiveIconShapeDrawable.java
+@@ -51,9 +51,13 @@ public class AdaptiveIconShapeDrawable extends ShapeDrawable {
+     }
+ 
+     private void init(Resources resources) {
+-        final float pathSize = AdaptiveIconDrawable.MASK_SIZE;
++        // RED Hydrogen One: hexagon, only here, so app icons keep their normal shape.
++        final float pathSize = 112;
+         final Path path = new Path(PathParser.createPathFromPathData(
+-                resources.getString(com.android.internal.R.string.config_icon_mask)));
++                "M44.5,2.2 Q50,-1 55.5,2.2"
++                + " L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5"
++                + " L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z"));
++        path.offset(6, 1);
+         setShape(new PathShape(path, pathSize, pathSize));
+     }
+ }
+diff --git a/packages/SystemUI/res-keyguard/layout/keyguard_clock_switch.xml b/packages/SystemUI/res-keyguard/layout/keyguard_clock_switch.xml
+index bf2963cd0b7..66cc26d7f36 100644
+--- a/packages/SystemUI/res-keyguard/layout/keyguard_clock_switch.xml
++++ b/packages/SystemUI/res-keyguard/layout/keyguard_clock_switch.xml
+@@ -37,7 +37,7 @@
+              android:layout_gravity="center_horizontal"
+              android:gravity="center_horizontal"
+              android:paddingBottom="@dimen/title_clock_padding"
+-             android:letterSpacing="0.02"
++             android:letterSpacing="-0.02"
+              android:textColor="?attr/wallpaperTextColor"
+              android:singleLine="true"
+              style="@style/widget_big"
+diff --git a/packages/SystemUI/res-keyguard/layout/keyguard_pin_view.xml b/packages/SystemUI/res-keyguard/layout/keyguard_pin_view.xml
+index a75b35d117b..f8312b72c21 100644
+--- a/packages/SystemUI/res-keyguard/layout/keyguard_pin_view.xml
++++ b/packages/SystemUI/res-keyguard/layout/keyguard_pin_view.xml
+@@ -48,7 +48,6 @@
+                     android:layout_height="match_parent"
+                     android:gravity="center"
+                     android:layout_centerHorizontal="true"
+-                    android:layout_marginRight="72dp"
+                     androidprv:scaledTextSize="@integer/scaled_password_text_size"
+                     android:textColor="?attr/wallpaperTextColor"
+                     android:contentDescription="@string/keyguard_accessibility_pin_area"
+@@ -58,7 +57,7 @@
+                     android:layout_width="match_parent"
+                     android:layout_height="1dp"
+                     android:layout_alignParentBottom="true"
+-                    android:background="@drawable/pin_divider"
++                    android:background="@null"
+                     />
+         </com.android.keyguard.AlphaOptimizedRelativeLayout>
+         <LinearLayout
+@@ -169,7 +168,7 @@
+                     android:layout_width="0px"
+                     android:layout_height="match_parent"
+                     android:layout_weight="1"
+-                    android:background="@drawable/ripple_drawable_pin"
++                    android:background="@drawable/hydrogen_key_outline"
+                     android:contentDescription="@string/keyboardview_keycode_delete"
+                     style="@style/Keyguard.ImageButton.NumPadDelete"
+                     />
+@@ -187,7 +186,7 @@
+                     android:layout_height="match_parent"
+                     android:layout_weight="1"
+                     style="@style/Keyguard.ImageButton.NumPadEnter"
+-                    android:background="@drawable/ripple_drawable_pin"
++                    android:background="@drawable/hydrogen_key_red"
+                     android:contentDescription="@string/keyboardview_keycode_enter"
+                     />
+         </LinearLayout>
+diff --git a/packages/SystemUI/res-keyguard/values-h560dp/dimens.xml b/packages/SystemUI/res-keyguard/values-h560dp/dimens.xml
+index 669f8fb642d..2b684de0173 100644
+--- a/packages/SystemUI/res-keyguard/values-h560dp/dimens.xml
++++ b/packages/SystemUI/res-keyguard/values-h560dp/dimens.xml
+@@ -16,5 +16,5 @@
+   -->
+ 
+ <resources>
+-    <dimen name="widget_big_font_size">54dp</dimen>
++    <dimen name="widget_big_font_size">100dp</dimen>
+ </resources>
+diff --git a/packages/SystemUI/res-keyguard/values-h650dp/dimens.xml b/packages/SystemUI/res-keyguard/values-h650dp/dimens.xml
+index 669f8fb642d..2b684de0173 100644
+--- a/packages/SystemUI/res-keyguard/values-h650dp/dimens.xml
++++ b/packages/SystemUI/res-keyguard/values-h650dp/dimens.xml
+@@ -16,5 +16,5 @@
+   -->
+ 
+ <resources>
+-    <dimen name="widget_big_font_size">54dp</dimen>
++    <dimen name="widget_big_font_size">100dp</dimen>
+ </resources>
+diff --git a/packages/SystemUI/res-keyguard/values/dimens.xml b/packages/SystemUI/res-keyguard/values/dimens.xml
+index f9389ce24d9..a202385b993 100644
+--- a/packages/SystemUI/res-keyguard/values/dimens.xml
++++ b/packages/SystemUI/res-keyguard/values/dimens.xml
+@@ -31,7 +31,7 @@
+ 
+     <!-- Max Height of the sliding KeyguardSecurityContainer
+          (includes 2x keyguard_security_view_top_margin) -->
+-    <dimen name="keyguard_security_max_height">450dp</dimen>
++    <dimen name="keyguard_security_max_height">560dp</dimen>
+ 
+     <!-- Margin around the various security views -->
+     <dimen name="keyguard_security_view_top_margin">8dp</dimen>
+@@ -48,7 +48,7 @@
+     <!-- Slice subtitle -->
+     <dimen name="widget_label_font_size">18dp</dimen>
+     <!-- Clock without header -->
+-    <dimen name="widget_big_font_size">54dp</dimen>
++    <dimen name="widget_big_font_size">100dp</dimen>
+     <dimen name="bottom_text_spacing_digital">0dp</dimen>
+     <dimen name="title_clock_padding">4dp</dimen>
+     <!-- Clock with header -->
+@@ -69,12 +69,12 @@
+     <dimen name="appear_y_translation_start">32dp</dimen>
+ 
+     <!-- The size of the dots in the PIN unlock method. -->
+-    <dimen name="password_dot_size">9dp</dimen>
++    <dimen name="password_dot_size">16dp</dimen>
+     <!-- The size of PIN text in the PIN unlock method. -->
+     <integer name="scaled_password_text_size">40</integer>
+ 
+     <!-- The padding between chars of the password view. -->
+-    <dimen name="password_char_padding">8dp</dimen>
++    <dimen name="password_char_padding">10dp</dimen>
+ 
+     <!-- The vertical margin between the date and the owner info. -->
+     <dimen name="date_owner_info_margin">4dp</dimen>
+diff --git a/packages/SystemUI/res-keyguard/values/styles.xml b/packages/SystemUI/res-keyguard/values/styles.xml
+index 401f3e3e068..f3876569a21 100644
+--- a/packages/SystemUI/res-keyguard/values/styles.xml
++++ b/packages/SystemUI/res-keyguard/values/styles.xml
+@@ -24,9 +24,9 @@
+         <item name="android:textSize">@dimen/kg_status_line_font_size</item>
+     </style>
+     <style name="Keyguard.TextView.EmergencyButton" parent="Theme.SystemUI">
+-        <item name="android:textColor">?attr/wallpaperTextColorSecondary</item>
++        <item name="android:textColor">#FFFF4A40</item>
+         <item name="android:textSize">14dp</item>
+-        <item name="android:background">@drawable/kg_emergency_button_background</item>
++        <item name="android:background">@drawable/ripple_drawable</item>
+         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
+         <item name="android:paddingLeft">12dp</item>
+         <item name="android:paddingRight">12dp</item>
+@@ -38,18 +38,18 @@
+         <item name="android:textSize">32sp</item>
+         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
+         <item name="android:textColor">?attr/wallpaperTextColor</item>
+-        <item name="android:paddingBottom">-16dp</item>
++        <item name="android:paddingBottom">0dp</item>
+     </style>
+     <style name="Keyguard.ImageButton.NumPadDelete" parent="@android:style/Widget.ImageButton">
+         <item name="android:src">@drawable/ic_backspace_black_24dp</item>
+-        <item name="android:paddingBottom">11sp</item>
++        <item name="android:paddingBottom">0dp</item>
+         <item name="android:tint">@color/pin_delete_color</item>
+         <item name="android:tintMode">src_in</item>
+         <item name="android:src">@drawable/ic_backspace_black_24dp</item>
+     </style>
+     <style name="Keyguard.ImageButton.NumPadEnter" parent="@android:style/Widget.ImageButton">
+-        <item name="android:src">@drawable/ic_keyboard_tab_36dp</item>
+-        <item name="android:paddingBottom">11sp</item>
++        <item name="android:src">@drawable/hydrogen_enter_arrow</item>
++        <item name="android:paddingBottom">0dp</item>
+     </style>
+     <style name="Widget.TextView.NumPadKey.Klondike" parent="Widget.TextView.NumPadKey">
+         <item name="android:textSize">12sp</item>
+@@ -65,7 +65,7 @@
+     <style name="widget_big">
+         <item name="android:textSize">@dimen/widget_big_font_size</item>
+         <item name="android:paddingBottom">@dimen/bottom_text_spacing_digital</item>
+-        <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
++        <item name="android:fontFamily">sans-serif-medium</item>
+         <item name="android:fontFeatureSettings">@*android:string/config_headlineFontFeatureSettings</item>
+         <item name="android:ellipsize">none</item>
+         <item name="android:shadowColor">@color/keyguard_shadow_color</item>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_affordance_bg.xml b/packages/SystemUI/res/drawable/hydrogen_affordance_bg.xml
+new file mode 100644
+index 00000000000..d6799274436
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_affordance_bg.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:gravity="center" android:width="50dp" android:height="54dp"
++        android:drawable="@drawable/hydrogen_hex_outline" />
++</layer-list>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_brightness_thumb.xml b/packages/SystemUI/res/drawable/hydrogen_brightness_thumb.xml
+new file mode 100644
+index 00000000000..6580208f05e
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_brightness_thumb.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="22dp"
++    android:height="24dp"
++    android:viewportWidth="100"
++    android:viewportHeight="110">
++    <group android:translateX="0" android:translateY="0">
++        <path
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z">
++            <aapt:attr name="android:fillColor">
++                <gradient android:type="linear" android:startX="50" android:startY="0"
++                    android:endX="50" android:endY="110" android:startColor="#FFF01414" android:endColor="#FFA80000" />
++            </aapt:attr>
++        </path>
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_enter_arrow.xml b/packages/SystemUI/res/drawable/hydrogen_enter_arrow.xml
+new file mode 100644
+index 00000000000..552b95fb826
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_enter_arrow.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="30dp" android:height="30dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:pathData="M4,12 h15 M13,6 l6,6 l-6,6" />
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_hex_glow.xml b/packages/SystemUI/res/drawable/hydrogen_hex_glow.xml
+new file mode 100644
+index 00000000000..552612d0b04
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_hex_glow.xml
+@@ -0,0 +1,36 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="58dp"
++    android:height="63dp"
++    android:viewportWidth="116"
++    android:viewportHeight="126">
++    <group android:translateX="8" android:translateY="8">
++        <path
++            android:strokeColor="#F01414"
++            android:strokeWidth="15"
++            android:strokeAlpha="0.07"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++        <path
++            android:strokeColor="#F01414"
++            android:strokeWidth="12"
++            android:strokeAlpha="0.1"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++        <path
++            android:strokeColor="#F01414"
++            android:strokeWidth="9"
++            android:strokeAlpha="0.15"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++        <path
++            android:strokeColor="#F01414"
++            android:strokeWidth="6.5"
++            android:strokeAlpha="0.25"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++        <path
++            android:fillColor="#FF1C0202"
++            android:strokeColor="#FFF01414"
++            android:strokeWidth="3.2"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_hex_metal.xml b/packages/SystemUI/res/drawable/hydrogen_hex_metal.xml
+new file mode 100644
+index 00000000000..c3254fc8022
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_hex_metal.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="58dp"
++    android:height="63dp"
++    android:viewportWidth="116"
++    android:viewportHeight="126">
++    <group android:translateX="8" android:translateY="8">
++        <path
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z">
++            <aapt:attr name="android:fillColor">
++                <gradient android:type="linear" android:startX="50" android:startY="0"
++                    android:endX="50" android:endY="110" android:startColor="#FF3A3A3C" android:endColor="#FF1E1E20" />
++            </aapt:attr>
++        </path>
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_hex_outline.xml b/packages/SystemUI/res/drawable/hydrogen_hex_outline.xml
+new file mode 100644
+index 00000000000..de9acdb28e0
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_hex_outline.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="58dp"
++    android:height="63dp"
++    android:viewportWidth="116"
++    android:viewportHeight="126">
++    <group android:translateX="8" android:translateY="8">
++        <path
++            android:fillColor="#FF0D0D0E"
++            android:strokeColor="#FF4A4A4E"
++            android:strokeWidth="2"
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_hex_red.xml b/packages/SystemUI/res/drawable/hydrogen_hex_red.xml
+new file mode 100644
+index 00000000000..92fdbfe2e0a
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_hex_red.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="58dp"
++    android:height="63dp"
++    android:viewportWidth="116"
++    android:viewportHeight="126">
++    <group android:translateX="8" android:translateY="8">
++        <path
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z">
++            <aapt:attr name="android:fillColor">
++                <gradient android:type="linear" android:startX="50" android:startY="0"
++                    android:endX="50" android:endY="110" android:startColor="#FFF01414" android:endColor="#FFA80000" />
++            </aapt:attr>
++        </path>
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_key_metal.xml b/packages/SystemUI/res/drawable/hydrogen_key_metal.xml
+new file mode 100644
+index 00000000000..fe7114300c7
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_key_metal.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="#66FF4036"
++    android:radius="38dp">
++    <item android:gravity="center" android:width="88dp" android:height="96dp"
++        android:drawable="@drawable/hydrogen_hex_metal" />
++</ripple>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_key_outline.xml b/packages/SystemUI/res/drawable/hydrogen_key_outline.xml
+new file mode 100644
+index 00000000000..84ba374d40f
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_key_outline.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="#66FF4036"
++    android:radius="38dp">
++    <item android:gravity="center" android:width="88dp" android:height="96dp"
++        android:drawable="@drawable/hydrogen_hex_outline" />
++</ripple>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_key_red.xml b/packages/SystemUI/res/drawable/hydrogen_key_red.xml
+new file mode 100644
+index 00000000000..e2857f61aac
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_key_red.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="#66FF4036"
++    android:radius="38dp">
++    <item android:gravity="center" android:width="88dp" android:height="96dp"
++        android:drawable="@drawable/hydrogen_hex_red" />
++</ripple>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_mute_mode.xml b/packages/SystemUI/res/drawable/hydrogen_mute_mode.xml
+new file mode 100644
+index 00000000000..ac3110e5b67
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_mute_mode.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true" android:drawable="@drawable/hydrogen_mute_selected" />
++    <item android:drawable="@drawable/hydrogen_mute_normal" />
++</selector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_page_dot.xml b/packages/SystemUI/res/drawable/hydrogen_page_dot.xml
+new file mode 100644
+index 00000000000..4ecc16e3703
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_page_dot.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="16dp" android:height="8dp" android:viewportWidth="16" android:viewportHeight="8">
++    <group android:translateX="0.3" android:translateY="0.8" android:scaleX="0.058" android:scaleY="0.058">
++        <path android:fillColor="#FFFFFFFF" android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z" />
++    </group>
++</vector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_ring_mode.xml b/packages/SystemUI/res/drawable/hydrogen_ring_mode.xml
+new file mode 100644
+index 00000000000..55ebf5e221d
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_ring_mode.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true" android:drawable="@drawable/hydrogen_ring_selected" />
++    <item android:drawable="@drawable/hydrogen_ring_normal" />
++</selector>
+diff --git a/packages/SystemUI/res/drawable/hydrogen_vibrate_mode.xml b/packages/SystemUI/res/drawable/hydrogen_vibrate_mode.xml
+new file mode 100644
+index 00000000000..7f9af4b6e61
+--- /dev/null
++++ b/packages/SystemUI/res/drawable/hydrogen_vibrate_mode.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true" android:drawable="@drawable/hydrogen_vibrate_selected" />
++    <item android:drawable="@drawable/hydrogen_vibrate_normal" />
++</selector>
+diff --git a/packages/SystemUI/res/drawable/notification_material_bg.xml b/packages/SystemUI/res/drawable/notification_material_bg.xml
+index ae456631c4f..6c70a6df7f2 100644
+--- a/packages/SystemUI/res/drawable/notification_material_bg.xml
++++ b/packages/SystemUI/res/drawable/notification_material_bg.xml
+@@ -22,4 +22,10 @@
+             <solid android:color="@color/notification_material_background_color" />
+         </shape>
+     </item>
++    <!-- RED edge -->
++    <item android:gravity="start|fill_vertical" android:width="3dp">
++        <shape>
++            <solid android:color="#FFF01414" />
++        </shape>
++    </item>
+ </ripple>
+\ No newline at end of file
+diff --git a/packages/SystemUI/res/drawable/notification_material_bg_dim.xml b/packages/SystemUI/res/drawable/notification_material_bg_dim.xml
+index b6a8b70bb3e..e6dd7078fe6 100644
+--- a/packages/SystemUI/res/drawable/notification_material_bg_dim.xml
++++ b/packages/SystemUI/res/drawable/notification_material_bg_dim.xml
+@@ -20,4 +20,10 @@
+             <solid android:color="@color/notification_material_background_dimmed_color" />
+         </shape>
+     </item>
++    <!-- RED edge -->
++    <item android:gravity="start|fill_vertical" android:width="3dp">
++        <shape>
++            <solid android:color="#FFF01414" />
++        </shape>
++    </item>
+ </ripple>
+diff --git a/packages/SystemUI/res/drawable/qs_background_primary.xml b/packages/SystemUI/res/drawable/qs_background_primary.xml
+index dd74cadd095..b4e154ae050 100644
+--- a/packages/SystemUI/res/drawable/qs_background_primary.xml
++++ b/packages/SystemUI/res/drawable/qs_background_primary.xml
+@@ -1,21 +1,10 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2014 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-<inset xmlns:android="http://schemas.android.com/apk/res/android">
+-    <shape>
+-        <solid android:color="@color/qs_background_dark"/>
+-        <corners android:radius="?android:attr/dialogCornerRadius" />
+-    </shape>
+-</inset>
++<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
++    <item>
++        <bitmap android:src="@drawable/hydrogen_carbon" android:gravity="top|start"
++            android:tileMode="repeat" />
++    </item>
++    <item android:gravity="bottom|fill_horizontal" android:height="2dp">
++        <shape><solid android:color="#FFC70000" /></shape>
++    </item>
++</layer-list>
+diff --git a/packages/SystemUI/res/layout/hydrogen_power_menu.xml b/packages/SystemUI/res/layout/hydrogen_power_menu.xml
+new file mode 100644
+index 00000000000..53cfa8d972b
+--- /dev/null
++++ b/packages/SystemUI/res/layout/hydrogen_power_menu.xml
+@@ -0,0 +1,71 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- RED Hydrogen One power menu, after CloudmindsGlobalActions in the stock ROM. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/hydrogen_root"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@android:color/black">
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_gravity="center"
++        android:clipChildren="false"
++        android:orientation="vertical">
++        <include
++            android:id="@+id/hydrogen_power"
++            layout="@layout/hydrogen_power_menu_item"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="224px" />
++        <include
++            android:id="@+id/hydrogen_restart"
++            layout="@layout/hydrogen_power_menu_item"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="180px" />
++        <include
++            android:id="@+id/hydrogen_airplane"
++            layout="@layout/hydrogen_power_menu_item"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="180px" />
++        <LinearLayout
++            android:id="@+id/hydrogen_sound"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="256px"
++            android:orientation="horizontal"
++            android:paddingLeft="118px"
++            android:paddingRight="118px">
++        <ImageView
++            android:id="@+id/hydrogen_mute"
++            android:layout_width="64dp"
++            android:layout_height="60dp"
++            android:contentDescription="@*android:string/silent_mode_silent"
++            android:scaleType="center"
++            android:src="@drawable/hydrogen_mute_mode" />
++        <Space
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1" />
++        <ImageView
++            android:id="@+id/hydrogen_vibrate"
++            android:layout_width="64dp"
++            android:layout_height="60dp"
++            android:contentDescription="@*android:string/silent_mode_vibrate"
++            android:scaleType="center"
++            android:src="@drawable/hydrogen_vibrate_mode" />
++        <Space
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1" />
++        <ImageView
++            android:id="@+id/hydrogen_ring"
++            android:layout_width="64dp"
++            android:layout_height="60dp"
++            android:contentDescription="@*android:string/silent_mode_ring"
++            android:scaleType="center"
++            android:src="@drawable/hydrogen_ring_mode" />
++        </LinearLayout>
++    </LinearLayout>
++</FrameLayout>
+diff --git a/packages/SystemUI/res/layout/hydrogen_power_menu_item.xml b/packages/SystemUI/res/layout/hydrogen_power_menu_item.xml
+new file mode 100644
+index 00000000000..a8fb62b27ff
+--- /dev/null
++++ b/packages/SystemUI/res/layout/hydrogen_power_menu_item.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Sizes are RED's own: the stock menu used raw pixels on the 1440x2560 panel. -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:clipChildren="false"
++    android:gravity="center_horizontal"
++    android:orientation="vertical">
++    <ImageView
++        android:id="@+id/hydrogen_icon"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginBottom="36px"
++        android:scaleType="center" />
++    <TextView
++        android:id="@+id/hydrogen_label"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:gravity="center"
++        android:textColor="@android:color/white"
++        android:textSize="64px" />
++</LinearLayout>
+diff --git a/packages/SystemUI/res/layout/keyguard_bottom_area.xml b/packages/SystemUI/res/layout/keyguard_bottom_area.xml
+index 04de9784812..05304239bf7 100644
+--- a/packages/SystemUI/res/layout/keyguard_bottom_area.xml
++++ b/packages/SystemUI/res/layout/keyguard_bottom_area.xml
+@@ -63,6 +63,9 @@
+ 
+     <com.android.systemui.statusbar.KeyguardAffordanceView
+         android:id="@+id/camera_button"
++        android:background="@drawable/hydrogen_affordance_bg"
++        android:layout_marginHorizontal="14dp"
++        android:layout_marginBottom="20dp"
+         android:layout_height="@dimen/keyguard_affordance_height"
+         android:layout_width="@dimen/keyguard_affordance_width"
+         android:layout_gravity="bottom|end"
+@@ -73,6 +76,9 @@
+ 
+     <com.android.systemui.statusbar.KeyguardAffordanceView
+         android:id="@+id/left_button"
++        android:background="@drawable/hydrogen_affordance_bg"
++        android:layout_marginHorizontal="14dp"
++        android:layout_marginBottom="20dp"
+         android:layout_height="@dimen/keyguard_affordance_height"
+         android:layout_width="@dimen/keyguard_affordance_width"
+         android:layout_gravity="bottom|start"
+diff --git a/packages/SystemUI/res/layout/qs_panel.xml b/packages/SystemUI/res/layout/qs_panel.xml
+index 4527c6c793d..5f709d03e80 100644
+--- a/packages/SystemUI/res/layout/qs_panel.xml
++++ b/packages/SystemUI/res/layout/qs_panel.xml
+@@ -36,7 +36,7 @@
+         android:layout_height="@*android:dimen/quick_qs_offset_height"
+         android:clipToPadding="false"
+         android:clipChildren="false"
+-        android:background="#ff000000" />
++        android:background="@android:color/transparent" />
+ 
+     <!-- Gradient view behind QS -->
+     <View
+@@ -46,7 +46,7 @@
+         android:layout_marginTop="@*android:dimen/quick_qs_offset_height"
+         android:clipToPadding="false"
+         android:clipChildren="false"
+-        android:background="@drawable/qs_bg_gradient" />
++        android:background="@android:color/transparent" />
+ 
+     <com.android.systemui.qs.NonInterceptingScrollView
+         android:id="@+id/expanded_qs_scroll_view"
+diff --git a/packages/SystemUI/res/layout/status_bar_toggle_slider.xml b/packages/SystemUI/res/layout/status_bar_toggle_slider.xml
+index 942f3dd03a8..531808e6c4d 100644
+--- a/packages/SystemUI/res/layout/status_bar_toggle_slider.xml
++++ b/packages/SystemUI/res/layout/status_bar_toggle_slider.xml
+@@ -40,7 +40,7 @@
+         android:paddingEnd="20dp"
+         android:paddingTop="16dp"
+         android:paddingBottom="16dp"
+-        android:thumb="@drawable/ic_brightness_thumb"
++        android:thumb="@drawable/hydrogen_brightness_thumb"
+         android:progressDrawable="@drawable/brightness_progress_drawable"
+         android:splitTrack="false"
+         />
+diff --git a/packages/SystemUI/res/layout/super_notification_shade.xml b/packages/SystemUI/res/layout/super_notification_shade.xml
+index 04656a1fe52..56f5e1bb712 100644
+--- a/packages/SystemUI/res/layout/super_notification_shade.xml
++++ b/packages/SystemUI/res/layout/super_notification_shade.xml
+@@ -83,24 +83,33 @@
+         android:layout_height="wrap_content"
+         android:layout_marginTop="@dimen/status_bar_height"
+         android:layout_gravity="top|center_horizontal">
+-        <com.android.systemui.statusbar.phone.LockIcon
+-            android:id="@+id/lock_icon"
+-            android:layout_width="@dimen/keyguard_lock_width"
+-            android:layout_height="@dimen/keyguard_lock_height"
+-            android:layout_gravity="center_horizontal"
+-            android:layout_marginTop="@dimen/keyguard_lock_padding"
+-            android:contentDescription="@string/accessibility_unlock_button"
+-            android:src="@*android:drawable/ic_lock"
+-            android:scaleType="center" />
+         <com.android.keyguard.KeyguardMessageArea
+             android:id="@+id/keyguard_message_area"
+             style="@style/Keyguard.TextView"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="@dimen/keyguard_lock_padding"
++            android:layout_marginTop="44dp"
+             android:gravity="center"
+             android:singleLine="true"
+             android:ellipsize="marquee"
+             android:focusable="true" />
+     </LinearLayout>
++
++    <!-- RED Hydrogen One: the padlock sits at the bottom, the messages stay at the top -->
++    <FrameLayout
++        android:id="@+id/hydrogen_lock_icon_frame"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginBottom="68dp"
++        android:layout_gravity="bottom|center_horizontal">
++        <com.android.systemui.statusbar.phone.LockIcon
++            android:id="@+id/lock_icon"
++            android:layout_width="@dimen/hydrogen_lock_width"
++            android:layout_height="@dimen/hydrogen_lock_height"
++            android:layout_gravity="center_horizontal"
++            android:background="@drawable/hydrogen_hex_glow"
++            android:contentDescription="@string/accessibility_unlock_button"
++            android:src="@*android:drawable/ic_lock"
++            android:scaleType="center" />
++    </FrameLayout>
+ </com.android.systemui.statusbar.phone.NotificationShadeWindowView>
+diff --git a/packages/SystemUI/res/values-night/colors.xml b/packages/SystemUI/res/values-night/colors.xml
+index cb9e178de24..79bb19bd24f 100644
+--- a/packages/SystemUI/res/values-night/colors.xml
++++ b/packages/SystemUI/res/values-night/colors.xml
+@@ -25,7 +25,7 @@
+     <color name="notification_legacy_background_color">@*android:color/notification_material_background_color</color>
+ 
+     <!-- The color of the material notification background when dimmed -->
+-    <color name="notification_material_background_dimmed_color">#aa000000</color>
++    <color name="notification_material_background_dimmed_color">#f0161618</color>
+ 
+     <!-- The color of the dividing line between grouped notifications while . -->
+     <color name="notification_divider_color">#212121</color>
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index 367fe72d4da..e105d9bcf53 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -585,4 +585,7 @@
+     <bool name="config_showNotificationForUnknownBatteryState">false</bool>
+     <!-- content URL in a notification when ACTION_BATTERY_CHANGED.EXTRA_PRESENT field is false -->
+     <string translatable="false" name="config_batteryStateUnknownUrl"></string>
++
++    <!-- Use RED's full screen hexagon power menu (RED Hydrogen One) -->
++    <bool name="config_hydrogenPowerMenu">false</bool>
+ </resources>
+diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
+index e414861b0cd..2bf9ce1fdb9 100644
+--- a/packages/SystemUI/res/values/dimens.xml
++++ b/packages/SystemUI/res/values/dimens.xml
+@@ -490,7 +490,7 @@
+     <!-- The size of the gesture span needed to activate the "pull" notification expansion -->
+     <dimen name="pull_span_min">25dp</dimen>
+ 
+-    <dimen name="qs_tile_height">96dp</dimen>
++    <dimen name="qs_tile_height">114dp</dimen>
+     <!--notification_side_paddings + notification_content_margin_start - (qs_quick_tile_size - qs_tile_background_size) / 2 -->
+     <dimen name="qs_tile_layout_margin_side">18dp</dimen>
+     <dimen name="qs_tile_margin_horizontal">18dp</dimen>
+@@ -505,15 +505,15 @@
+     <dimen name="qs_customize_header_min_height">28dp</dimen>
+     <dimen name="qs_tile_margin_top">0dp</dimen>
+     <dimen name="qs_tile_icon_background_stroke_width">-1dp</dimen>
+-    <dimen name="qs_tile_background_size">44dp</dimen>
+-    <dimen name="qs_quick_tile_size">48dp</dimen>
++    <dimen name="qs_tile_background_size">62dp</dimen>
++    <dimen name="qs_quick_tile_size">62dp</dimen>
+     <dimen name="qs_quick_tile_padding">12dp</dimen>
+     <dimen name="qs_header_gear_translation">16dp</dimen>
+     <dimen name="qs_header_tile_margin_bottom">18dp</dimen>
+     <dimen name="qs_page_indicator_width">16dp</dimen>
+     <dimen name="qs_page_indicator_height">8dp</dimen>
+     <dimen name="qs_tile_icon_size">24dp</dimen>
+-    <dimen name="qs_tile_text_size">12sp</dimen>
++    <dimen name="qs_tile_text_size">13sp</dimen>
+     <dimen name="qs_tile_divider_height">1dp</dimen>
+     <dimen name="qs_panel_padding">16dp</dimen>
+     <dimen name="qs_dual_tile_height">112dp</dimen>
+@@ -614,6 +614,7 @@
+     <dimen name="notification_divider_height">0.5dp</dimen>
+ 
+     <!-- The corner radius of the shadow behind the notification. -->
++    <dimen name="hydrogen_notification_corner_radius">4dp</dimen>
+     <dimen name="notification_shadow_radius">0dp</dimen>
+ 
+     <!-- The alpha of the dividing line between child notifications of a notification group. -->
+@@ -823,6 +824,8 @@
+     <dimen name="keyguard_affordance_width">56dp</dimen>
+ 
+     <!-- The width/height of the unlock icon view on keyguard. -->
++    <dimen name="hydrogen_lock_width">78dp</dimen>
++    <dimen name="hydrogen_lock_height">85dp</dimen>
+     <dimen name="keyguard_lock_height">42dp</dimen>
+     <dimen name="keyguard_lock_width">42dp</dimen>
+     <dimen name="keyguard_lock_padding">20dp</dimen>
+diff --git a/packages/SystemUI/res/values/hydrogen_strings.xml b/packages/SystemUI/res/values/hydrogen_strings.xml
+new file mode 100644
+index 00000000000..29d4787893b
+--- /dev/null
++++ b/packages/SystemUI/res/values/hydrogen_strings.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- Wording from RED's stock power menu -->
++    <string name="hydrogen_tap_to_power_off" translatable="false">Tap To Power Off</string>
++    <string name="hydrogen_tap_to_restart" translatable="false">Tap To Restart</string>
++</resources>
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardClockSwitch.java b/packages/SystemUI/src/com/android/keyguard/KeyguardClockSwitch.java
+index 25d7b983be4..9a7a69b8e2b 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardClockSwitch.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardClockSwitch.java
+@@ -15,6 +15,9 @@ import android.transition.TransitionListenerAdapter;
+ import android.transition.TransitionManager;
+ import android.transition.TransitionSet;
+ import android.transition.TransitionValues;
++import android.text.SpannableString;
++import android.text.Spanned;
++import android.text.style.ForegroundColorSpan;
+ import android.util.AttributeSet;
+ import android.util.Log;
+ import android.util.MathUtils;
+@@ -317,12 +320,28 @@ public class KeyguardClockSwitch extends RelativeLayout {
+         mClockView.setTextSize(unit, size);
+     }
+ 
++    /** RED Hydrogen One: the colon of the lock screen clock is red. TextClock keeps the span. */
++    private static CharSequence withRedColon(CharSequence format) {
++        if (format == null) return null;
++        SpannableString result = new SpannableString(format);
++        for (int i = 0; i < format.length(); i++) {
++            char c = format.charAt(i);
++            if (c == ':' || c == '\uee01') {
++                result.setSpan(new ForegroundColorSpan(0xFFF01414), i, i + 1,
++                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++            }
++        }
++        return result;
++    }
++
+     public void setFormat12Hour(CharSequence format) {
++        format = withRedColon(format);
+         mClockView.setFormat12Hour(format);
+         mClockViewBold.setFormat12Hour(format);
+     }
+ 
+     public void setFormat24Hour(CharSequence format) {
++        format = withRedColon(format);
+         mClockView.setFormat24Hour(format);
+         mClockViewBold.setFormat24Hour(format);
+     }
+diff --git a/packages/SystemUI/src/com/android/keyguard/NumPadKey.java b/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
+index 257bb2d1cf4..5869940f56c 100644
+--- a/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
++++ b/packages/SystemUI/src/com/android/keyguard/NumPadKey.java
+@@ -106,7 +106,8 @@ public class NumPadKey extends ViewGroup {
+         mKlondikeText = (TextView) findViewById(R.id.klondike_text);
+ 
+         updateText();
+-        setBackground(mContext.getDrawable(R.drawable.ripple_drawable));
++        mKlondikeText.setVisibility(GONE);
++        setBackground(mContext.getDrawable(R.drawable.hydrogen_key_metal));
+         setContentDescription(mDigitText.getText().toString());
+     }
+ 
+@@ -131,7 +132,7 @@ public class NumPadKey extends ViewGroup {
+                 if (len > 0 || scramblePin) {
+                     mKlondikeText.setText(klondike);
+                 } else {
+-                    mKlondikeText.setVisibility(View.INVISIBLE);
++                    mKlondikeText.setVisibility(View.GONE);
+                 }
+             }
+         }
+@@ -154,6 +155,13 @@ public class NumPadKey extends ViewGroup {
+     @Override
+     protected void onLayout(boolean changed, int l, int t, int r, int b) {
+         int digitHeight = mDigitText.getMeasuredHeight();
++        if (mKlondikeText.getVisibility() == GONE) {
++            // RED Hydrogen One: only the digit, in the middle of the hexagon
++            int x = (getWidth() - mDigitText.getMeasuredWidth()) / 2;
++            int y = (getHeight() - digitHeight) / 2;
++            mDigitText.layout(x, y, x + mDigitText.getMeasuredWidth(), y + digitHeight);
++            return;
++        }
+         int klondikeHeight = mKlondikeText.getMeasuredHeight();
+         int totalHeight = digitHeight + klondikeHeight;
+         int top = getHeight() / 2 - totalHeight / 2;
+diff --git a/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java b/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
+index c92174a0d8a..fd0f8ae98a4 100644
+--- a/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
++++ b/packages/SystemUI/src/com/android/keyguard/PasswordTextView.java
+@@ -25,6 +25,7 @@ import android.content.res.TypedArray;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
+ import android.graphics.Paint;
++import android.graphics.Path;
+ import android.graphics.Rect;
+ import android.graphics.Typeface;
+ import android.os.PowerManager;
+@@ -33,6 +34,7 @@ import android.provider.Settings;
+ import android.text.InputType;
+ import android.text.TextUtils;
+ import android.util.AttributeSet;
++import android.util.PathParser;
+ import android.view.Gravity;
+ import android.view.View;
+ import android.view.accessibility.AccessibilityEvent;
+@@ -95,6 +97,12 @@ public class PasswordTextView extends View {
+     private PowerManager mPM;
+     private int mCharPadding;
+     private final Paint mDrawPaint = new Paint();
++    /** RED Hydrogen One: red hexagons instead of dots, in a 100 x 110 box. */
++    private final Paint mDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private static final Path sHexagon = PathParser.createPathFromPathData(
++            "M44.5,2.2 Q50,-1 55.5,2.2"
++            + " L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5"
++            + " L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z");
+     private Interpolator mAppearInterpolator;
+     private Interpolator mDisappearInterpolator;
+     private Interpolator mFastOutSlowInInterpolator;
+@@ -133,6 +141,7 @@ public class PasswordTextView extends View {
+                             R.dimen.password_char_padding));
+             int textColor = a.getColor(R.styleable.PasswordTextView_android_textColor, Color.WHITE);
+             mDrawPaint.setColor(textColor);
++            mDotPaint.setColor(0xFFE00000);
+         } finally {
+             a.recycle();
+         }
+@@ -707,7 +716,10 @@ public class PasswordTextView extends View {
+                 canvas.save();
+                 float centerX = currentDrawPosition + charWidth / 2;
+                 canvas.translate(centerX, yPosition);
+-                canvas.drawCircle(0, 0, mDotSize / 2 * currentDotSizeFactor, mDrawPaint);
++                float size = mDotSize * currentDotSizeFactor / 110f;
++                canvas.scale(size, size);
++                canvas.translate(-50, -55);
++                canvas.drawPath(sHexagon, mDotPaint);
+                 canvas.restore();
+             }
+             return charWidth + mCharPadding * currentWidthFactor;
+diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsImpl.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsImpl.java
+index d2054c89ae6..ffbb804b1ca 100644
+--- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsImpl.java
+@@ -22,6 +22,7 @@ import android.annotation.StringRes;
+ import android.app.Dialog;
+ import android.content.Context;
+ import android.os.PowerManager;
++import android.util.Log;
+ import android.view.View;
+ import android.view.ViewGroup;
+ import android.view.Window;
+@@ -57,6 +58,7 @@ public class GlobalActionsImpl implements GlobalActions, CommandQueue.Callbacks
+     private final BlurUtils mBlurUtils;
+     private final CommandQueue mCommandQueue;
+     private GlobalActionsDialog mGlobalActionsDialog;
++    private HydrogenPowerMenu mHydrogenPowerMenu;
+     private boolean mDisabled;
+ 
+     @Inject
+@@ -78,6 +80,7 @@ public class GlobalActionsImpl implements GlobalActions, CommandQueue.Callbacks
+     @Override
+     public void destroy() {
+         mCommandQueue.removeCallback(this);
++        dismissHydrogenPowerMenu();
+         if (mGlobalActionsDialog != null) {
+             mGlobalActionsDialog.destroy();
+             mGlobalActionsDialog = null;
+@@ -87,6 +90,43 @@ public class GlobalActionsImpl implements GlobalActions, CommandQueue.Callbacks
+     @Override
+     public void showGlobalActions(GlobalActionsManager manager) {
+         if (mDisabled) return;
++        if (mContext.getResources().getBoolean(
++                com.android.systemui.R.bool.config_hydrogenPowerMenu)
++                && showHydrogenPowerMenu(manager)) {
++            return;
++        }
++        showRegularMenu();
++    }
++
++    /** RED's power menu. Returns false if the regular one has to be shown instead. */
++    private boolean showHydrogenPowerMenu(GlobalActionsManager manager) {
++        if (mHydrogenPowerMenu != null && mHydrogenPowerMenu.isShowing()) {
++            // Same affordance pressed again: hide. Report "shown" first, see GlobalActionsDialog.
++            manager.onGlobalActionsShown();
++            dismissHydrogenPowerMenu();
++            return true;
++        }
++        try {
++            mHydrogenPowerMenu = new HydrogenPowerMenu(mContext, manager,
++                    mDeviceProvisionedController.isDeviceProvisioned(), this::showRegularMenu);
++            mHydrogenPowerMenu.show();
++            return true;
++        } catch (RuntimeException e) {
++            // Never leave the user without a way to turn the phone off.
++            Log.e("GlobalActionsImpl", "RED power menu failed, using the regular one", e);
++            mHydrogenPowerMenu = null;
++            return false;
++        }
++    }
++
++    private void dismissHydrogenPowerMenu() {
++        if (mHydrogenPowerMenu != null) {
++            mHydrogenPowerMenu.dismiss();
++            mHydrogenPowerMenu = null;
++        }
++    }
++
++    private void showRegularMenu() {
+         mGlobalActionsDialog = mGlobalActionsDialogLazy.get();
+         mGlobalActionsDialog.showOrHideDialog(mKeyguardStateController.isShowing(),
+                 mDeviceProvisionedController.isDeviceProvisioned(),
+@@ -199,6 +239,7 @@ public class GlobalActionsImpl implements GlobalActions, CommandQueue.Callbacks
+         final boolean disabled = (state2 & DISABLE2_GLOBAL_ACTIONS) != 0;
+         if (displayId != mContext.getDisplayId() || disabled == mDisabled) return;
+         mDisabled = disabled;
++        if (disabled) dismissHydrogenPowerMenu();
+         if (disabled && mGlobalActionsDialog != null) {
+             mGlobalActionsDialog.dismissDialog();
+         }
+diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/HydrogenPowerMenu.java b/packages/SystemUI/src/com/android/systemui/globalactions/HydrogenPowerMenu.java
+new file mode 100644
+index 00000000000..081ac59d5b3
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/HydrogenPowerMenu.java
+@@ -0,0 +1,306 @@
++/*
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ */
++package com.android.systemui.globalactions;
++
++import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++
++import android.app.Dialog;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.pm.ActivityInfo;
++import android.database.ContentObserver;
++import android.media.AudioManager;
++import android.net.ConnectivityManager;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.RemoteException;
++import android.os.ServiceManager;
++import android.os.UserHandle;
++import android.os.UserManager;
++import android.provider.Settings;
++import android.service.dreams.DreamService;
++import android.service.dreams.IDreamManager;
++import android.sysprop.TelephonyProperties;
++import android.telephony.TelephonyManager;
++import android.view.View;
++import android.view.ViewGroup;
++import android.view.Window;
++import android.view.WindowManager;
++import android.widget.ImageView;
++import android.widget.TextView;
++
++import com.android.systemui.R;
++import com.android.systemui.plugins.GlobalActions.GlobalActionsManager;
++
++/**
++ * RED's stock power menu for the Hydrogen One: power off, restart, airplane mode and the sound
++ * modes on a black screen. The first tap on power off or restart moves that hexagon to the
++ * centre, the second tap confirms. Holding power off starts safe mode, as on stock; holding
++ * restart opens the regular Android menu, which has the advanced restart options.
++ */
++class HydrogenPowerMenu extends Dialog {
++    private static final long MOVE_MS = 300;
++
++    private final GlobalActionsManager mManager;
++    private final Runnable mShowRegularMenu;
++    private final AudioManager mAudioManager;
++    private final Handler mHandler = new Handler(Looper.getMainLooper());
++
++    private View mPower;
++    private View mRestart;
++    private View mAirplane;
++    private View mSound;
++    /** The item waiting for its second tap, or null while the whole menu is shown. */
++    private View mConfirming;
++    private boolean mReceiverRegistered;
++
++    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            if (AudioManager.INTERNAL_RINGER_MODE_CHANGED_ACTION.equals(intent.getAction())) {
++                updateSound();
++            } else if (!"globalactions".equals(intent.getStringExtra("reason"))) {
++                // Screen off, or another window asking system dialogs to close.
++                dismiss();
++            }
++        }
++    };
++
++    private final ContentObserver mAirplaneObserver = new ContentObserver(mHandler) {
++        @Override
++        public void onChange(boolean selfChange) {
++            updateAirplane();
++        }
++    };
++
++    HydrogenPowerMenu(Context context, GlobalActionsManager manager, boolean provisioned,
++            Runnable showRegularMenu) {
++        super(context, R.style.Theme_SystemUI_Dialog_GlobalActions);
++        mManager = manager;
++        mShowRegularMenu = showRegularMenu;
++        mAudioManager = context.getSystemService(AudioManager.class);
++
++        Window window = getWindow();
++        window.requestFeature(Window.FEATURE_NO_TITLE);
++        // Inflate the decor view, so the attributes below are not overwritten by the theme.
++        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
++                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
++                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
++        window.setType(WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY);
++        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
++        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
++                | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR
++                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
++                | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
++                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
++        window.setBackgroundDrawableResource(android.R.color.black);
++        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
++        WindowManager.LayoutParams attrs = window.getAttributes();
++        attrs.setTitle("HydrogenPowerMenu");
++        attrs.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++        attrs.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
++        attrs.setFitInsetsTypes(0 /* types */);
++        window.setAttributes(attrs);
++
++        setContentView(R.layout.hydrogen_power_menu);
++        setCanceledOnTouchOutside(false);
++
++        mPower = findViewById(R.id.hydrogen_power);
++        mRestart = findViewById(R.id.hydrogen_restart);
++        mAirplane = findViewById(R.id.hydrogen_airplane);
++        mSound = findViewById(R.id.hydrogen_sound);
++
++        findViewById(R.id.hydrogen_root).setOnClickListener(v -> onBackPressed());
++        showNormal(mPower);
++        showNormal(mRestart);
++        icon(mPower).setOnClickListener(v -> onTap(mPower));
++        icon(mRestart).setOnClickListener(v -> onTap(mRestart));
++        icon(mPower).setOnLongClickListener(v -> rebootToSafeMode());
++        icon(mRestart).setOnLongClickListener(v -> {
++            dismiss();
++            mShowRegularMenu.run();
++            return true;
++        });
++
++        label(mAirplane).setText(
++                com.android.internal.R.string.global_actions_toggle_airplane_mode);
++        icon(mAirplane).setOnClickListener(v -> toggleAirplane());
++        bindSound(R.id.hydrogen_mute, AudioManager.RINGER_MODE_SILENT);
++        bindSound(R.id.hydrogen_vibrate, AudioManager.RINGER_MODE_VIBRATE);
++        bindSound(R.id.hydrogen_ring, AudioManager.RINGER_MODE_NORMAL);
++        if (!provisioned) {
++            mAirplane.setVisibility(View.GONE);
++            mSound.setVisibility(View.GONE);
++        }
++        updateAirplane();
++        updateSound();
++    }
++
++    @Override
++    protected void onStart() {
++        super.onStart();
++        awakenFromDream();
++        IntentFilter filter = new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
++        filter.addAction(Intent.ACTION_SCREEN_OFF);
++        filter.addAction(AudioManager.INTERNAL_RINGER_MODE_CHANGED_ACTION);
++        getContext().registerReceiverAsUser(mReceiver, UserHandle.ALL, filter, null, mHandler);
++        getContext().getContentResolver().registerContentObserver(
++                Settings.Global.getUriFor(Settings.Global.AIRPLANE_MODE_ON), false,
++                mAirplaneObserver);
++        mReceiverRegistered = true;
++        mManager.onGlobalActionsShown();
++    }
++
++    @Override
++    protected void onStop() {
++        super.onStop();
++        if (mReceiverRegistered) {
++            mReceiverRegistered = false;
++            getContext().unregisterReceiver(mReceiver);
++            getContext().getContentResolver().unregisterContentObserver(mAirplaneObserver);
++        }
++        mManager.onGlobalActionsHidden();
++    }
++
++    @Override
++    public void onBackPressed() {
++        if (mConfirming != null) {
++            leaveConfirm();
++        } else {
++            dismiss();
++        }
++    }
++
++    private void onTap(View item) {
++        if (mConfirming == null) {
++            enterConfirm(item);
++        } else if (mConfirming == item) {
++            dismiss();
++            if (item == mPower) {
++                mManager.shutdown();
++            } else {
++                mManager.reboot(false /* safeMode */, null /* reason */);
++            }
++        }
++    }
++
++    private void enterConfirm(View item) {
++        mConfirming = item;
++        final boolean power = item == mPower;
++        icon(item).setImageResource(power
++                ? R.drawable.hydrogen_power_off_confirm : R.drawable.hydrogen_reboot_confirm);
++        label(item).setText(power
++                ? R.string.hydrogen_tap_to_power_off : R.string.hydrogen_tap_to_restart);
++        for (View other : new View[] {mPower, mRestart, mAirplane, mSound}) {
++            if (other != item) fade(other, false);
++        }
++        View column = (View) item.getParent();
++        float target = column.getHeight() / 2f - (item.getTop() + item.getHeight() / 2f);
++        item.animate().translationY(target).setDuration(MOVE_MS).start();
++    }
++
++    private void leaveConfirm() {
++        View item = mConfirming;
++        mConfirming = null;
++        showNormal(item);
++        item.animate().translationY(0).setDuration(MOVE_MS).start();
++        for (View other : new View[] {mPower, mRestart, mAirplane, mSound}) {
++            if (other != item) fade(other, true);
++        }
++    }
++
++    /** Hidden items are made INVISIBLE, so they cannot be tapped or read out. */
++    private void fade(View view, boolean show) {
++        if (view.getVisibility() == View.GONE) return;
++        view.animate().cancel();
++        if (show) view.setVisibility(View.VISIBLE);
++        view.animate().alpha(show ? 1f : 0f).setDuration(MOVE_MS).withEndAction(() -> {
++            if (!show && mConfirming != null) view.setVisibility(View.INVISIBLE);
++        }).start();
++    }
++
++    private void showNormal(View item) {
++        final boolean power = item == mPower;
++        icon(item).setImageResource(power
++                ? R.drawable.hydrogen_power_off_normal : R.drawable.hydrogen_reboot_normal);
++        label(item).setText(power
++                ? com.android.internal.R.string.global_action_power_off
++                : com.android.internal.R.string.global_action_restart);
++        icon(item).setContentDescription(label(item).getText());
++    }
++
++    private boolean rebootToSafeMode() {
++        UserManager users = getContext().getSystemService(UserManager.class);
++        if (users.hasUserRestriction(UserManager.DISALLOW_SAFE_BOOT)) return false;
++        dismiss();
++        mManager.reboot(true /* safeMode */, null /* reason */);
++        return true;
++    }
++
++    private boolean isAirplaneOn() {
++        return Settings.Global.getInt(getContext().getContentResolver(),
++                Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
++    }
++
++    private void toggleAirplane() {
++        if (mConfirming != null) return;
++        if (TelephonyProperties.in_ecm_mode().orElse(false)) {
++            // Emergency callback mode: the phone app has to ask first.
++            Intent intent = new Intent(TelephonyManager.ACTION_SHOW_NOTICE_ECM_BLOCK_OTHERS);
++            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++            dismiss();
++            getContext().startActivity(intent);
++            return;
++        }
++        getContext().getSystemService(ConnectivityManager.class).setAirplaneMode(!isAirplaneOn());
++    }
++
++    private void updateAirplane() {
++        final boolean on = isAirplaneOn();
++        icon(mAirplane).setImageResource(on
++                ? R.drawable.hydrogen_airplane_selected : R.drawable.hydrogen_airplane_normal);
++        icon(mAirplane).setContentDescription(getContext().getString(on
++                ? com.android.internal.R.string.global_actions_airplane_mode_on_status
++                : com.android.internal.R.string.global_actions_airplane_mode_off_status));
++    }
++
++    private void bindSound(int id, int mode) {
++        findViewById(id).setOnClickListener(v -> {
++            if (mConfirming != null) return;
++            mAudioManager.setRingerModeInternal(mode);
++            updateSound();
++        });
++    }
++
++    private void updateSound() {
++        final int mode = mAudioManager.getRingerModeInternal();
++        findViewById(R.id.hydrogen_mute).setSelected(mode == AudioManager.RINGER_MODE_SILENT);
++        findViewById(R.id.hydrogen_vibrate).setSelected(mode == AudioManager.RINGER_MODE_VIBRATE);
++        findViewById(R.id.hydrogen_ring).setSelected(mode == AudioManager.RINGER_MODE_NORMAL);
++    }
++
++    private static void awakenFromDream() {
++        IDreamManager dreams = IDreamManager.Stub.asInterface(
++                ServiceManager.getService(DreamService.DREAM_SERVICE));
++        try {
++            if (dreams != null && dreams.isDreaming()) dreams.awaken();
++        } catch (RemoteException e) {
++            // The dream service is gone, so nothing is dreaming.
++        }
++    }
++
++    private static ImageView icon(View item) {
++        return item.findViewById(R.id.hydrogen_icon);
++    }
++
++    private static TextView label(View item) {
++        return item.findViewById(R.id.hydrogen_label);
++    }
++}
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/PageIndicator.java b/packages/SystemUI/src/com/android/systemui/qs/PageIndicator.java
+index 2c76d70fb3c..05c1c0a5402 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/PageIndicator.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/PageIndicator.java
+@@ -96,7 +96,7 @@ public class PageIndicator extends ViewGroup {
+     }
+ 
+     private void setPosition(int position) {
+-        if (isVisibleToUser() && Math.abs(mPosition - position) == 1) {
++        if (false) { // RED Hydrogen One: plain hexagons, no morphing dots
+             animate(mPosition, position);
+         } else {
+             if (DEBUG) Log.d(TAG, "Skipping animation " + isVisibleToUser() + " " + mPosition
+@@ -112,8 +112,9 @@ public class PageIndicator extends ViewGroup {
+             ImageView v = (ImageView) getChildAt(i);
+             // Clear out any animation positioning.
+             v.setTranslationX(0);
+-            v.setImageResource(R.drawable.major_a_b);
+-            v.setAlpha(getAlpha(i == index));
++            v.setImageResource(R.drawable.hydrogen_page_dot);
++            v.setImageTintList(ColorStateList.valueOf(i == index ? 0xFFE00000 : 0xFF5A5A5E));
++            v.setAlpha(1f);
+         }
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
+index 31526bf8f5e..fbe3812d261 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSIconViewImpl.java
+@@ -22,7 +22,6 @@ import android.animation.ValueAnimator;
+ import android.content.Context;
+ import android.content.res.ColorStateList;
+ import android.content.res.Resources;
+-import android.graphics.Color;
+ import android.graphics.drawable.Animatable2;
+ import android.graphics.drawable.Animatable2.AnimationCallback;
+ import android.graphics.drawable.Drawable;
+@@ -179,19 +178,11 @@ public class QSIconViewImpl extends QSIconView {
+                     .setFinalImageTintList(ColorStateList.valueOf(toColor));
+         }
+         if (mAnimationEnabled && ValueAnimator.areAnimatorsEnabled()) {
+-            final float fromAlpha = Color.alpha(fromColor);
+-            final float toAlpha = Color.alpha(toColor);
+-            final float fromChannel = Color.red(fromColor);
+-            final float toChannel = Color.red(toColor);
+-
+-            ValueAnimator anim = ValueAnimator.ofFloat(0, 1);
++            // The on colour is red, so blend all channels instead of only a grey level.
++            ValueAnimator anim = ValueAnimator.ofArgb(fromColor, toColor);
+             anim.setDuration(QS_ANIM_LENGTH);
+             anim.addUpdateListener(animation -> {
+-                float fraction = animation.getAnimatedFraction();
+-                int alpha = (int) (fromAlpha + (toAlpha - fromAlpha) * fraction);
+-                int channel = (int) (fromChannel + (toChannel - fromChannel) * fraction);
+-
+-                setTint(iv, Color.argb(alpha, channel, channel, channel));
++                setTint(iv, (Integer) animation.getAnimatedValue());
+             });
+             anim.addListener(new AnimatorListenerAdapter() {
+                 @Override
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileBaseView.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileBaseView.java
+index 9e2bb984776..98c8a0c6ca7 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileBaseView.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileBaseView.java
+@@ -13,28 +13,16 @@
+  */
+ package com.android.systemui.qs.tileimpl;
+ 
+-import static com.android.systemui.qs.tileimpl.QSIconViewImpl.QS_ANIM_LENGTH;
+ 
+-import android.animation.ValueAnimator;
+ import android.content.Context;
+-import android.content.res.ColorStateList;
+-import android.content.res.Resources;
+ import android.content.res.TypedArray;
+-import android.graphics.Color;
+-import android.graphics.Paint;
+-import android.graphics.Path;
+-import android.graphics.drawable.AdaptiveIconDrawable;
+ import android.graphics.drawable.Drawable;
+ import android.graphics.drawable.RippleDrawable;
+-import android.graphics.drawable.ShapeDrawable;
+-import android.graphics.drawable.shapes.PathShape;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.os.Message;
+ import android.service.quicksettings.Tile;
+ import android.text.TextUtils;
+-import android.util.Log;
+-import android.util.PathParser;
+ import android.view.Gravity;
+ import android.view.View;
+ import android.view.ViewGroup;
+@@ -44,7 +32,6 @@ import android.widget.FrameLayout;
+ import android.widget.ImageView;
+ import android.widget.Switch;
+ 
+-import com.android.settingslib.Utils;
+ import com.android.systemui.R;
+ import com.android.systemui.plugins.qs.QSIconView;
+ import com.android.systemui.plugins.qs.QSTile;
+@@ -53,7 +40,6 @@ import com.android.systemui.plugins.qs.QSTile.BooleanState;
+ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+ 
+     private static final String TAG = "QSTileBaseView";
+-    private static final int ICON_MASK_ID = com.android.internal.R.string.config_icon_mask;
+     private final H mHandler = new H();
+     private final int[] mLocInScreen = new int[2];
+     private final FrameLayout mIconFrame;
+@@ -64,14 +50,9 @@ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+     private boolean mTileState;
+     private boolean mCollapsedView;
+     private boolean mShowRippleEffect = true;
+-    private float mStrokeWidthActive;
+-    private float mStrokeWidthInactive;
+ 
+     private final ImageView mBg;
+-    private final int mColorActive;
+-    private final int mColorInactive;
+-    private final int mColorDisabled;
+-    private int mCircleColor;
++    private int mHexagonState = -1;
+     private int mBgSize;
+ 
+ 
+@@ -84,23 +65,12 @@ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+         // Default to Quick Tile padding, and QSTileView will specify its own padding.
+         int padding = context.getResources().getDimensionPixelSize(R.dimen.qs_quick_tile_padding);
+         mIconFrame = new FrameLayout(context);
+-        mStrokeWidthActive = context.getResources()
+-                .getDimension(com.android.internal.R.dimen.config_qsTileStrokeWidthActive);
+-        mStrokeWidthInactive = context.getResources()
+-                .getDimension(com.android.internal.R.dimen.config_qsTileStrokeWidthInactive);
+         int size = context.getResources().getDimensionPixelSize(R.dimen.qs_quick_tile_size);
+         addView(mIconFrame, new LayoutParams(size, size));
+         mBg = new ImageView(getContext());
+-        Path path = new Path(PathParser.createPathFromPathData(
+-                context.getResources().getString(ICON_MASK_ID)));
+-        float pathSize = AdaptiveIconDrawable.MASK_SIZE;
+-        PathShape p = new PathShape(path, pathSize, pathSize);
+-        ShapeDrawable d = new ShapeDrawable(p);
+-        d.setTintList(ColorStateList.valueOf(Color.TRANSPARENT));
++        // RED Hydrogen One: hexagon tiles, see updateHexagon()
+         int bgSize = context.getResources().getDimensionPixelSize(R.dimen.qs_tile_background_size);
+-        d.setIntrinsicHeight(bgSize);
+-        d.setIntrinsicWidth(bgSize);
+-        mBg.setImageDrawable(d);
++        mBg.setImageResource(R.drawable.hydrogen_hex_outline);
+         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(bgSize, bgSize, Gravity.CENTER);
+         mIconFrame.addView(mBg, lp);
+         mBg.setLayoutParams(lp);
+@@ -119,11 +89,6 @@ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+         setBackground(mTileBackground);
+ 
+-        mColorActive = Utils.getColorAttrDefaultColor(context, android.R.attr.colorAccent);
+-        mColorDisabled = Utils.getDisabled(context,
+-                Utils.getColorAttrDefaultColor(context, android.R.attr.textColorTertiary));
+-        mColorInactive = Utils.getColorAttrDefaultColor(context, android.R.attr.textColorSecondary);
+-
+         setPadding(0, 0, 0, 0);
+         setClipChildren(false);
+         setClipToPadding(false);
+@@ -201,46 +166,18 @@ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+         mHandler.obtainMessage(H.STATE_CHANGED, state).sendToTarget();
+     }
+ 
+-    private void updateStrokeShapeWidth(QSTile.State state) {
+-        Resources resources = getContext().getResources();
+-        if (!(mBg.getDrawable() instanceof ShapeDrawable)) {
+-            return;
+-        }
+-        ShapeDrawable d = (ShapeDrawable) mBg.getDrawable();
+-        d.getPaint().setStyle(Paint.Style.FILL);
+-        switch (state.state) {
+-            case Tile.STATE_INACTIVE:
+-                if (mStrokeWidthInactive >= 0) {
+-                    d.getPaint().setStyle(Paint.Style.STROKE);
+-                    d.getPaint().setStrokeWidth(mStrokeWidthInactive);
+-                }
+-                break;
+-            case Tile.STATE_ACTIVE:
+-                if (mStrokeWidthActive >= 0) {
+-                    d.getPaint().setStyle(Paint.Style.STROKE);
+-                    d.getPaint().setStrokeWidth(mStrokeWidthActive);
+-                }
+-                break;
+-        }
++    /** Glowing red outline when the tile is on, a thin grey one when it is off. */
++    private void updateHexagon(int state) {
++        if (state == mHexagonState) return;
++        mHexagonState = state;
++        mBg.setImageResource(state == Tile.STATE_ACTIVE
++                ? R.drawable.hydrogen_hex_glow : R.drawable.hydrogen_hex_outline);
++        mBg.setImageAlpha(state == Tile.STATE_UNAVAILABLE ? 128 : 255);
+     }
+ 
+     protected void handleStateChanged(QSTile.State state) {
+-        updateStrokeShapeWidth(state);
+-        int circleColor = getCircleColor(state.state);
++        updateHexagon(state.state);
+         boolean allowAnimations = animationsEnabled();
+-        if (circleColor != mCircleColor) {
+-            if (allowAnimations) {
+-                ValueAnimator animator = ValueAnimator.ofArgb(mCircleColor, circleColor)
+-                        .setDuration(QS_ANIM_LENGTH);
+-                animator.addUpdateListener(animation -> mBg.setImageTintList(ColorStateList.valueOf(
+-                        (Integer) animation.getAnimatedValue())));
+-                animator.start();
+-            } else {
+-                QSIconViewImpl.setTint(mBg, circleColor);
+-            }
+-            mCircleColor = circleColor;
+-        }
+-
+         mShowRippleEffect = state.showRippleEffect;
+         setClickable(state.state != Tile.STATE_UNAVAILABLE);
+         setLongClickable(state.handlesLongClick);
+@@ -293,19 +230,6 @@ public class QSTileBaseView extends com.android.systemui.plugins.qs.QSTileView {
+         return mLocInScreen[1] >= -getHeight();
+     }
+ 
+-    private int getCircleColor(int state) {
+-        switch (state) {
+-            case Tile.STATE_ACTIVE:
+-                return mColorActive;
+-            case Tile.STATE_INACTIVE:
+-            case Tile.STATE_UNAVAILABLE:
+-                return mColorDisabled;
+-            default:
+-                Log.e(TAG, "Invalid state " + state);
+-                return 0;
+-        }
+-    }
+-
+     @Override
+     public void setClickable(boolean clickable) {
+         super.setClickable(clickable);
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
+index 795d0627c44..6462c042f7b 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
+@@ -504,12 +504,11 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
+     public static int getColorForState(Context context, int state) {
+         switch (state) {
+             case Tile.STATE_UNAVAILABLE:
+-                return Utils.getDisabled(context,
+-                        Utils.getColorAttrDefaultColor(context, android.R.attr.textColorSecondary));
++                return 0x669A9A9E;
+             case Tile.STATE_INACTIVE:
+-                return Utils.getColorAttrDefaultColor(context, android.R.attr.textColorSecondary);
++                return 0xFF9A9A9E;
+             case Tile.STATE_ACTIVE:
+-                return Utils.getColorAttrDefaultColor(context, android.R.attr.colorPrimary);
++                return 0xFFFF3B30;
+             default:
+                 Log.e("QSTile", "Invalid state " + state);
+                 return 0;
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileView.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileView.java
+index 972d6f18677..57eff25543c 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileView.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileView.java
+@@ -118,8 +118,8 @@ public class QSTileView extends QSTileBaseView {
+     protected void handleStateChanged(QSTile.State state) {
+         super.handleStateChanged(state);
+         if (!Objects.equals(mLabel.getText(), state.label) || mState != state.state) {
+-            mLabel.setTextColor(state.state == Tile.STATE_UNAVAILABLE ? mColorLabelUnavailable
+-                    : mColorLabelDefault);
++            mLabel.setTextColor(state.state == Tile.STATE_ACTIVE
++                    ? ColorStateList.valueOf(0xFFFFFFFF) : ColorStateList.valueOf(0xFFA0A0A5));
+             mState = state.state;
+             mLabel.setText(state.label);
+         }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableOutlineView.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableOutlineView.java
+index bb78f6168d2..a8db9337138 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableOutlineView.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableOutlineView.java
+@@ -27,7 +27,6 @@ import android.util.AttributeSet;
+ import android.view.View;
+ import android.view.ViewOutlineProvider;
+ 
+-import com.android.settingslib.Utils;
+ import com.android.systemui.R;
+ import com.android.systemui.statusbar.notification.AnimatableProperty;
+ import com.android.systemui.statusbar.notification.PropertyAnimator;
+@@ -240,7 +239,7 @@ public abstract class ExpandableOutlineView extends ExpandableView {
+         mAlwaysRoundBothCorners = res.getBoolean(R.bool.config_clipNotificationsToOutline);
+         if (!mAlwaysRoundBothCorners) {
+             mOutlineRadius = res.getDimensionPixelSize(
+-                    Utils.getThemeAttr(mContext, android.R.attr.dialogCornerRadius));
++                    R.dimen.hydrogen_notification_corner_radius);
+         }
+         setClipToOutline(mAlwaysRoundBothCorners);
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
+index 6986ad75459..a1de77b363a 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java
+@@ -784,7 +784,7 @@ public class NotificationStackScrollLayout extends ViewGroup implements ScrollAd
+     @Override
+     public void onOverlayChanged() {
+         int newRadius = mContext.getResources().getDimensionPixelSize(
+-                Utils.getThemeAttr(mContext, android.R.attr.dialogCornerRadius));
++                R.dimen.hydrogen_notification_corner_radius);
+         if (mCornerRadius != newRadius) {
+             mCornerRadius = newRadius;
+             invalidate();
+@@ -1105,7 +1105,7 @@ public class NotificationStackScrollLayout extends ViewGroup implements ScrollAd
+         mMinInteractionHeight = res.getDimensionPixelSize(
+                 R.dimen.notification_min_interaction_height);
+         mCornerRadius = res.getDimensionPixelSize(
+-                Utils.getThemeAttr(mContext, android.R.attr.dialogCornerRadius));
++                R.dimen.hydrogen_notification_corner_radius);
+         mHeadsUpInset = mStatusBarHeight + res.getDimensionPixelSize(
+                 R.dimen.heads_up_status_bar_padding);
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java
+index 723f992e401..ca3784dde85 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java
+@@ -158,7 +158,7 @@ public class LockIcon extends KeyguardAffordanceView {
+     }
+ 
+     private void updateDarkTint() {
+-        int color = ColorUtils.blendARGB(mIconColor, Color.WHITE, mDozeAmount);
++        int color = ColorUtils.blendARGB(0xFFFF3B30, Color.WHITE, mDozeAmount);
+         setImageTintList(ColorStateList.valueOf(color));
+     }
+ 
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockscreenLockIconController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockscreenLockIconController.java
+index 7a8dc32741b..e5951bfd3ce 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockscreenLockIconController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockscreenLockIconController.java
+@@ -167,9 +167,9 @@ public class LockscreenLockIconController {
+             if (lp == null) {
+                 return;
+             }
+-            lp.width = mLockIcon.getResources().getDimensionPixelSize(R.dimen.keyguard_lock_width);
++            lp.width = mLockIcon.getResources().getDimensionPixelSize(R.dimen.hydrogen_lock_width);
+             lp.height = mLockIcon.getResources().getDimensionPixelSize(
+-                    R.dimen.keyguard_lock_height);
++                    R.dimen.hydrogen_lock_height);
+             mLockIcon.setLayoutParams(lp);
+             update(true /* force */);
+         }
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+index 68b83fb68d5..a6e01157f07 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java
+@@ -146,6 +146,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+ 
+     private ViewGroup mContainer;
+     private ViewGroup mLockIconContainer;
++    private Boolean mHydrogenLockVisible;
+     private View mNotificationContainer;
+ 
+     protected KeyguardBouncer mBouncer;
+@@ -304,11 +305,30 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
+         updateStates();
+     }
+ 
++    /** The padlock is apart from the message area, and is not shown behind the PIN pad. */
++    private void updateHydrogenLockIcon() {
++        final View frame = mLockIconContainer.getRootView().findViewById(
++                com.android.systemui.R.id.hydrogen_lock_icon_frame);
++        if (frame == null) return;
++        final boolean visible = mStatusBarStateController.getState() == StatusBarState.KEYGUARD
++                && !mNotificationPanelViewController.isQsExpanded() && !mBouncer.isShowing()
++                && !mKeyguardStateController.isKeyguardFadingAway();
++        if (mHydrogenLockVisible != null && mHydrogenLockVisible == visible) return;
++        mHydrogenLockVisible = visible;
++        if (visible) {
++            CrossFadeHelper.fadeIn(frame, AppearAnimationUtils.DEFAULT_APPEAR_DURATION, 0);
++        } else {
++            CrossFadeHelper.fadeOut(frame, AppearAnimationUtils.DEFAULT_APPEAR_DURATION / 2, 0,
++                    null /* runnable */);
++        }
++    }
++
+     private void updateLockIcon() {
+         // Not all form factors have a lock icon
+         if (mLockIconContainer == null) {
+             return;
+         }
++        updateHydrogenLockIcon();
+         boolean keyguardWithoutQs = mStatusBarStateController.getState() == StatusBarState.KEYGUARD
+                 && !mNotificationPanelViewController.isQsExpanded();
+         boolean lockVisible = (mBouncer.isShowing() || keyguardWithoutQs)
+diff --git a/services/core/Android.bp b/services/core/Android.bp
+index 55e109e3329..4774524437f 100644
+--- a/services/core/Android.bp
++++ b/services/core/Android.bp
+@@ -124,6 +124,9 @@ java_library_static {
+         "android.hardware.health-V2.0-java",
+         "android.hardware.health-V2.1-java",
+         "android.hardware.light-java",
++        // RED Hydrogen One lightfield backlight (device/red/hydrogenone/interfaces)
++        "vendor.leia.hardware.leiadisp-V1.0-java",
++        "vendor.cm.hardware.thermal3d-V1.0-java",
+         "android.hardware.tv.cec-V1.0-java",
+         "android.hardware.weaver-V1.0-java",
+         "android.hardware.biometrics.face-V1.0-java",
+diff --git a/services/core/java/com/android/server/am/AppErrorDialog.java b/services/core/java/com/android/server/am/AppErrorDialog.java
+index d76e2d712ad..70781c59c81 100644
+--- a/services/core/java/com/android/server/am/AppErrorDialog.java
++++ b/services/core/java/com/android/server/am/AppErrorDialog.java
+@@ -35,6 +35,9 @@ import android.view.WindowManager;
+ import android.widget.FrameLayout;
+ import android.widget.TextView;
+ 
++import com.android.server.LocalServices;
++import com.android.server.lights.LeiaLightsInternal;
++
+ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListener {
+ 
+     private final ActivityManagerService mService;
+@@ -112,6 +115,12 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
+         LayoutInflater.from(context).inflate(
+                 com.android.internal.R.layout.app_error_dialog, frame, true);
+ 
++        // Hydrogen One: show the crash dialog in 2D (as RED's stock framework did).
++        final LeiaLightsInternal leia = LocalServices.getService(LeiaLightsInternal.class);
++        if (leia != null && leia.getBacklightMode() == LeiaLightsInternal.MODE_3D) {
++            leia.setBacklightMode(LeiaLightsInternal.MODE_2D);
++        }
++
+         final boolean hasReceiver = mProc.errorReportReceiver != null;
+ 
+         final TextView restart = findViewById(com.android.internal.R.id.aerr_restart);
+diff --git a/services/core/java/com/android/server/lights/LeiaLights.java b/services/core/java/com/android/server/lights/LeiaLights.java
+new file mode 100644
+index 00000000000..9ee83848f61
+--- /dev/null
++++ b/services/core/java/com/android/server/lights/LeiaLights.java
+@@ -0,0 +1,666 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.server.lights;
++
++import android.content.ContentResolver;
++import android.content.Context;
++import android.content.Intent;
++import android.database.ContentObserver;
++import android.leia.ILeiaLightsService;
++import android.leia.LeiaManager;
++import android.net.Uri;
++import android.os.Handler;
++import android.os.RemoteException;
++import android.os.UserHandle;
++import android.provider.Settings;
++import android.util.Slog;
++
++import com.android.internal.annotations.GuardedBy;
++import com.android.server.LocalServices;
++
++import vendor.cm.hardware.thermal3d.V1_0.IThermal3d;
++import vendor.leia.hardware.leiadisp.V1_0.ILeiadisp;
++import vendor.leia.hardware.leiadisp.V1_0.ILeiadispCallback;
++import vendor.leia.hardware.leiadisp.V1_0.ThermalEvent;
++
++import java.io.PrintWriter;
++import java.util.ArrayList;
++import java.util.EnumSet;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.function.BiConsumer;
++
++/**
++ * Lightfield (3D) backlight support for the RED Hydrogen One, ported from the
++ * LightsService in RED's stock Android 9 services.jar.
++ *
++ * The panel has two backlights: the normal 2D one (lights HAL, light 0) and
++ * the lightfield one (Leia display HAL). Each backlight mode drives both at a
++ * ratio of the screen brightness, and switching to 3D also changes the panel's
++ * display mode (Leia HAL setColorMode). A second CloudMinds HAL (thermal3d)
++ * applies the 3D thermal policy once 3D has been on for a minute.
++ *
++ * Differences from stock, all deliberate:
++ *  - state is guarded by a lock (stock had none);
++ *  - colour modes are loaded on first boot too (stock left 3D at 0 until reboot);
++ *  - the 3D backlight follows display brightness changes, including screen off
++ *    (stock only refreshed it on mode/ratio changes).
++ */
++final class LeiaLights {
++    private static final String TAG = "LeiaLights";
++
++    static final int MODE_TRANSITION = LeiaManager.BACKLIGHT_MODE_TRANSITION; // 1
++    static final int MODE_2D = LeiaManager.BACKLIGHT_MODE_2D;                 // 2
++    static final int MODE_3D = LeiaManager.BACKLIGHT_MODE_3D;                 // 3
++
++    // Indices into mRatios (mode - 1).
++    private static final int IDX_TRANSITION = 0;
++    private static final int IDX_2D = 1;
++    private static final int IDX_3D = 2;
++
++    // setLightLimit modes understood by the HAL.
++    private static final int LIMIT_MODE_2D = 2;
++    private static final int LIMIT_MODE_3D = 3;
++    private static final int DEFAULT_LIMIT_MA = 20;
++    private static final int MAX_BOOST_LEVEL = 5;
++
++    // Stock defaults (com.android.server.lights.LightsSettings).
++    private static final float[] MODE2D_DEFAULT_RATIO = {0.95f, 0.2f};
++    private static final float[] MODE3D_DEFAULT_RATIO = {0.0f, 2.0f};
++    private static final int[] DEFAULT_COLORMODE = {0, 5};
++    private static final float[] ACT_LANDSCAPE = {0.032f, 0.02f};
++    private static final float[] ACT_PORTRAIT = {0.05f, 0.015f};
++
++    // Max 2D brightness per LCD_management thermal level (stock HALCallback).
++    private static final int[] BL_2D_THRESHOLDS = {255, 225, 185, 145, 115, 90, 70};
++
++    private static final int THERMAL3D_DELAY_SECONDS = 60;
++
++    // Settings.System keys (names, including the "backlihgt" typo, as on stock).
++    static final String BACKLIGHT_TYPE = "backlight_type";
++    static final String MODE2D_RATIO_2D = "backlight_mode2d_ratio_2d";
++    static final String MODE2D_RATIO_3D = "backlight_mode2d_ratio_3d";
++    static final String MODE3D_RATIO_2D = "backlight_mode3d_ratio_2d";
++    static final String MODE3D_RATIO_3D = "backlight_mode3d_ratio_3d";
++    static final String COLORMODE_2D = "backlight_colormode_2d";
++    static final String COLORMODE_3D = "backlight_colormode_3d";
++
++    static final String ACTION_3D_ENABLED = "com.leia.broadcast.3DMODE_ENABLED";
++    static final String ACTION_3D_DISABLED = "com.leia.broadcast.3DMODE_DISABLED";
++    static final String EXTRA_DISABLE_REASONS = "com.android.server.lights.DisableReasons";
++
++    enum Disable3dReason {
++        OVERHEAT(1), OVERBRIGHT(2), UI_OVERLAY(4);
++
++        final int val;
++
++        Disable3dReason(int val) {
++            this.val = val;
++        }
++    }
++
++    /** 2D/3D backlight ratios of one backlight mode (stock BacklightRatios). */
++    private static final class Ratios {
++        float m2d;
++        float m3d;
++
++        Ratios(float r2d, float r3d) {
++            m2d = r2d;
++            m3d = r3d;
++        }
++    }
++
++    private final Context mContext;
++    private final Handler mHandler;
++    /** Sets the 2D backlight: (level 0-255, brightnessMode). Called with mLock held. */
++    private final BiConsumer<Integer, Integer> m2dBacklight;
++    private final Object mLock = new Object();
++
++    private final ILeiadisp mLeiadisp;
++    private final IThermal3d mThermal3d;
++
++    @GuardedBy("mLock") private final Ratios[] mRatios = {
++            new Ratios(0.95f, 0.2f),  // transition
++            new Ratios(0.95f, 0.2f),  // 2D
++            new Ratios(0.0f, 2.5f),   // 3D
++            new Ratios(1.0f, 0.0f),   // A2D (unused, kept from stock)
++    };
++    @GuardedBy("mLock") private int mMode = MODE_2D;
++    @GuardedBy("mLock") private int mBrightnessLevel;
++    @GuardedBy("mLock") private int mBrightnessMode;
++    @GuardedBy("mLock") private boolean mBoostMode;
++    @GuardedBy("mLock") private int mColorMode2d = DEFAULT_COLORMODE[0];
++    @GuardedBy("mLock") private int mColorMode3d = DEFAULT_COLORMODE[1];
++    @GuardedBy("mLock") private int mMaximum2dBrightness = 255;
++    @GuardedBy("mLock") private int mLast3dColor = -1;
++    @GuardedBy("mLock") private final Set<Disable3dReason> mDisable3dReasons =
++            EnumSet.noneOf(Disable3dReason.class);
++    @GuardedBy("mLock") private final Set<Integer> mUiOverlaySources = new HashSet<>();
++
++    // CloudMinds thermal3d policy, switched one minute after the mode settles.
++    private final ExecutorService mThermal3dExecutor = Executors.newSingleThreadExecutor();
++    private final AtomicInteger mThermal3dTargetMode = new AtomicInteger(MODE_2D);
++    private final AtomicInteger mThermal3dPending = new AtomicInteger(0);
++    private final AtomicInteger mThermal3dStatus = new AtomicInteger(0);
++
++    private LeiaLights(Context context, Handler handler, ILeiadisp leiadisp,
++            IThermal3d thermal3d, BiConsumer<Integer, Integer> backlight2d) {
++        mContext = context;
++        mHandler = handler;
++        mLeiadisp = leiadisp;
++        mThermal3d = thermal3d;
++        m2dBacklight = backlight2d;
++    }
++
++    /**
++     * Connects to the Leia HAL and publishes "leia_lights_service". Returns null
++     * (and the device behaves as a normal 2D phone) if the HAL is not present.
++     */
++    static LeiaLights create(Context context, Handler handler,
++            BiConsumer<Integer, Integer> backlight2d, int initialLevel) {
++        ILeiadisp leiadisp;
++        try {
++            leiadisp = ILeiadisp.getService(false /* retry */);
++        } catch (RemoteException | java.util.NoSuchElementException e) {
++            Slog.i(TAG, "No Leia display HAL, 3D backlight support disabled");
++            return null;
++        }
++        if (leiadisp == null) return null;
++        IThermal3d thermal3d = null;
++        try {
++            thermal3d = IThermal3d.getService(false /* retry */);
++        } catch (RemoteException | java.util.NoSuchElementException e) {
++            Slog.w(TAG, "thermal3d HAL not found, 3D thermal policy disabled");
++        }
++
++        LeiaLights leia = new LeiaLights(context, handler, leiadisp, thermal3d, backlight2d);
++        leia.systemReady(initialLevel);
++        return leia;
++    }
++
++    private void systemReady(int initialLevel) {
++        try {
++            mLeiadisp.subscribeToThermalEvents(new HalCallback());
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Failed to subscribe to thermal events", e);
++        }
++        synchronized (mLock) {
++            initSettingsLocked();
++            setLightLimitLocked(LIMIT_MODE_2D, DEFAULT_LIMIT_MA);
++            mBrightnessLevel = initialLevel;
++            // Start in a known state: panel in 2D mode, both backlights per 2D ratios.
++            updateColorModeLocked(MODE_2D);
++            updateBacklightsLocked(true /* 3D first */);
++        }
++
++        SettingsObserver observer = new SettingsObserver(mHandler);
++        ContentResolver resolver = mContext.getContentResolver();
++        for (String key : new String[] {MODE2D_RATIO_2D, MODE2D_RATIO_3D, MODE3D_RATIO_2D,
++                MODE3D_RATIO_3D, COLORMODE_2D, COLORMODE_3D}) {
++            resolver.registerContentObserver(Settings.System.getUriFor(key), false, observer,
++                    UserHandle.USER_ALL);
++        }
++
++        LocalServices.addService(LeiaLightsInternal.class, new LeiaLightsInternal() {
++            @Override
++            public int getBacklightMode() {
++                synchronized (mLock) {
++                    return mMode;
++                }
++            }
++
++            @Override
++            public void setBacklightMode(int mode) {
++                requestBacklightMode(mode);
++            }
++        });
++        android.os.ServiceManager.addService(LeiaManager.SERVICE_NAME, new BinderService());
++        Slog.i(TAG, "Leia lights ready, colormode 2D=" + mColorMode2d + " 3D=" + mColorMode3d);
++    }
++
++    // ------------------------------------------------------------------------
++    // Settings
++
++    @GuardedBy("mLock")
++    private void initSettingsLocked() {
++        ContentResolver r = mContext.getContentResolver();
++        final int user = UserHandle.USER_CURRENT;
++        if (Settings.System.getStringForUser(r, BACKLIGHT_TYPE, user) == null) {
++            Slog.d(TAG, "Initialize default setting");
++            Settings.System.putStringForUser(r, BACKLIGHT_TYPE, "GRATING_4x4", user);
++            Settings.System.putFloatForUser(r, MODE2D_RATIO_2D, MODE2D_DEFAULT_RATIO[0], user);
++            Settings.System.putFloatForUser(r, MODE2D_RATIO_3D, MODE2D_DEFAULT_RATIO[1], user);
++            Settings.System.putFloatForUser(r, MODE3D_RATIO_2D, MODE3D_DEFAULT_RATIO[0], user);
++            Settings.System.putFloatForUser(r, MODE3D_RATIO_3D, MODE3D_DEFAULT_RATIO[1], user);
++            Settings.System.putIntForUser(r, COLORMODE_2D, DEFAULT_COLORMODE[0], user);
++            Settings.System.putIntForUser(r, COLORMODE_3D, DEFAULT_COLORMODE[1], user);
++            Settings.System.putIntForUser(r, "backlight_offset_landscape", 0, user);
++            Settings.System.putIntForUser(r, "backlight_offset_portrait", 0, user);
++            Settings.System.putIntForUser(r, "backlight_system_disparity", 8, user);
++            Settings.System.putFloatForUser(r, "backlihgt_act_landscape_a", ACT_LANDSCAPE[0], user);
++            Settings.System.putFloatForUser(r, "backlihgt_act_landscape_b", ACT_LANDSCAPE[1], user);
++            Settings.System.putFloatForUser(r, "backlihgt_act_portrait_a", ACT_PORTRAIT[0], user);
++            Settings.System.putFloatForUser(r, "backlihgt_act_portrait_b", ACT_PORTRAIT[1], user);
++        }
++        mRatios[IDX_2D].m2d = getFloat(r, MODE2D_RATIO_2D, MODE2D_DEFAULT_RATIO[0]);
++        mRatios[IDX_2D].m3d = getFloat(r, MODE2D_RATIO_3D, MODE2D_DEFAULT_RATIO[1]);
++        mRatios[IDX_3D].m2d = getFloat(r, MODE3D_RATIO_2D, MODE3D_DEFAULT_RATIO[0]);
++        mRatios[IDX_3D].m3d = getFloat(r, MODE3D_RATIO_3D, MODE3D_DEFAULT_RATIO[1]);
++        mColorMode2d = Settings.System.getIntForUser(r, COLORMODE_2D, DEFAULT_COLORMODE[0], user);
++        mColorMode3d = Settings.System.getIntForUser(r, COLORMODE_3D, DEFAULT_COLORMODE[1], user);
++    }
++
++    private static float getFloat(ContentResolver r, String key, float def) {
++        return Settings.System.getFloatForUser(r, key, def, UserHandle.USER_CURRENT);
++    }
++
++    private final class SettingsObserver extends ContentObserver {
++        SettingsObserver(Handler handler) {
++            super(handler);
++        }
++
++        @Override
++        public void onChange(boolean selfChange, Uri uri) {
++            ContentResolver r = mContext.getContentResolver();
++            synchronized (mLock) {
++                if (uri.equals(Settings.System.getUriFor(MODE2D_RATIO_2D))) {
++                    mRatios[IDX_2D].m2d = getFloat(r, MODE2D_RATIO_2D, MODE2D_DEFAULT_RATIO[0]);
++                } else if (uri.equals(Settings.System.getUriFor(MODE2D_RATIO_3D))) {
++                    mRatios[IDX_2D].m3d = getFloat(r, MODE2D_RATIO_3D, MODE2D_DEFAULT_RATIO[1]);
++                } else if (uri.equals(Settings.System.getUriFor(MODE3D_RATIO_2D))) {
++                    mRatios[IDX_3D].m2d = getFloat(r, MODE3D_RATIO_2D, MODE3D_DEFAULT_RATIO[0]);
++                } else if (uri.equals(Settings.System.getUriFor(MODE3D_RATIO_3D))) {
++                    mRatios[IDX_3D].m3d = getFloat(r, MODE3D_RATIO_3D, MODE3D_DEFAULT_RATIO[1]);
++                } else if (uri.equals(Settings.System.getUriFor(COLORMODE_2D))) {
++                    mColorMode2d = Settings.System.getIntForUser(r, COLORMODE_2D,
++                            DEFAULT_COLORMODE[0], UserHandle.USER_CURRENT);
++                    if (mMode == MODE_2D) updateColorModeLocked(MODE_2D);
++                    return;
++                } else if (uri.equals(Settings.System.getUriFor(COLORMODE_3D))) {
++                    mColorMode3d = Settings.System.getIntForUser(r, COLORMODE_3D,
++                            DEFAULT_COLORMODE[1], UserHandle.USER_CURRENT);
++                    if (mMode == MODE_3D) updateColorModeLocked(MODE_3D);
++                    return;
++                } else {
++                    return;
++                }
++                updateBacklightsLocked(false);
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------------
++    // Backlights
++
++    /** Display brightness from DisplayManager (0-255), replaces the plain 2D path. */
++    void onDisplayBrightness(int level, int brightnessMode) {
++        synchronized (mLock) {
++            mBrightnessLevel = level;
++            mBrightnessMode = brightnessMode;
++            updateBacklightsLocked(level == 0 /* turning off: 3D first, like going 2D */);
++        }
++    }
++
++    @GuardedBy("mLock")
++    private int modeIndexLocked() {
++        int idx = mMode - 1;
++        return (idx < 0 || idx > 2) ? IDX_2D : idx;
++    }
++
++    /** Stock LightImpl.setBrightness(int) for light 0 (2D) and light 8 (3D). */
++    @GuardedBy("mLock")
++    private int scaledLevelLocked(boolean is3dLight) {
++        final int idx = modeIndexLocked();
++        final Ratios ratios = mRatios[idx];
++        float ratio;
++        if (is3dLight) {
++            ratio = ratios.m3d;
++        } else {
++            ratio = (idx == IDX_2D && mBoostMode) ? 1.0f : ratios.m2d;
++        }
++        int level = mBrightnessLevel;
++        if (idx == IDX_2D && level > mMaximum2dBrightness) {
++            level = mMaximum2dBrightness;
++        }
++        return Math.min(255, (int) (level * ratio));
++    }
++
++    @GuardedBy("mLock")
++    private void updateBacklightsLocked(boolean threeDFirst) {
++        final int level2d = scaledLevelLocked(false);
++        final int level3d = scaledLevelLocked(true);
++        if (threeDFirst) {
++            set3dBacklightLocked(level3d);
++            m2dBacklight.accept(level2d, mBrightnessMode);
++        } else {
++            m2dBacklight.accept(level2d, mBrightnessMode);
++            set3dBacklightLocked(level3d);
++        }
++    }
++
++    @GuardedBy("mLock")
++    private void set3dBacklightLocked(int level) {
++        // The HAL takes the same ARGB colour the lights HAL gets for the backlight.
++        final int b = level & 0xff;
++        final int color = 0xff000000 | (b << 16) | (b << 8) | b;
++        if (color == mLast3dColor) return;
++        try {
++            mLeiadisp.setLight(color);
++            mLast3dColor = color;
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Failed to set light to " + color, e);
++        }
++    }
++
++    @GuardedBy("mLock")
++    private void updateColorModeLocked(int mode) {
++        final int colorMode;
++        if (mode == MODE_2D) {
++            colorMode = mColorMode2d;
++        } else if (mode == MODE_3D) {
++            colorMode = mColorMode3d;
++        } else {
++            return;
++        }
++        try {
++            if (mLeiadisp.setColorMode(colorMode) != 0) {
++                Slog.e(TAG, "Failed to set color mode to " + colorMode);
++            }
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Failed to set color mode to " + colorMode, e);
++        }
++    }
++
++    @GuardedBy("mLock")
++    private void setLightLimitLocked(int limitMode, int milliamps) {
++        try {
++            if (mLeiadisp.setLightLimit(limitMode, milliamps) != 0) {
++                Slog.e(TAG, "Failed to set light limit for mode " + limitMode);
++            }
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Failed to set light limit for mode " + limitMode + " to "
++                    + milliamps + " mA.", e);
++        }
++    }
++
++    /** Stock BacklightController.setBacklightMode. */
++    @GuardedBy("mLock")
++    private void setModeLocked(int mode) {
++        if (mMode == mode) return;
++        Slog.d(TAG, "setBacklightMode: mode=" + mode);
++        mMode = mode;
++        if (mode == MODE_2D) {
++            updateColorModeLocked(mode);
++            updateBacklightsLocked(true);
++        } else {
++            updateBacklightsLocked(false);
++            updateColorModeLocked(mode);
++        }
++    }
++
++    /** Stock ILeiaLightsService.setBacklightMode, with the thermal3d scheduling. */
++    private void requestBacklightMode(int mode) {
++        synchronized (mLock) {
++            if (mode == MODE_3D && !mDisable3dReasons.isEmpty()) {
++                Slog.w(TAG, "3D mode not currently allowed!");
++                return;
++            }
++            setModeLocked(mode);
++            if (mode == mThermal3dTargetMode.get() || !mDisable3dReasons.isEmpty()) {
++                return;
++            }
++            if (mode != MODE_2D && mode != MODE_3D) {
++                return;
++            }
++        }
++        mThermal3dTargetMode.set(mode);
++        mThermal3dPending.getAndIncrement();
++        mThermal3dExecutor.execute(this::applyThermal3dPolicy);
++    }
++
++    /** Stock CmRunnable: apply thermal3d once the mode has been stable for a minute. */
++    private void applyThermal3dPolicy() {
++        mThermal3dPending.getAndDecrement();
++        for (int i = 0; i < THERMAL3D_DELAY_SECONDS; i++) {
++            try {
++                Thread.sleep(1000);
++            } catch (InterruptedException e) {
++                return;
++            }
++            if (mThermal3dPending.get() > 0) {
++                return; // superseded by a newer request
++            }
++        }
++        if (mThermal3d == null) return;
++        final int target = mThermal3dTargetMode.get();
++        synchronized (mLock) {
++            if (target != mMode) return;
++        }
++        try {
++            if (target == MODE_3D && mThermal3dStatus.compareAndSet(0, 1)) {
++                mThermal3d.setThermal3dMode(1);
++                Slog.i(TAG, "thermal3d enabled");
++            } else if (target == MODE_2D && mThermal3dStatus.compareAndSet(1, 0)) {
++                mThermal3d.setThermal3dMode(0);
++                Slog.i(TAG, "thermal3d disabled");
++            }
++        } catch (RemoteException e) {
++            Slog.e(TAG, "Failed to set thermal3d mode", e);
++        }
++    }
++
++    // ------------------------------------------------------------------------
++    // 3D availability
++
++    @GuardedBy("mLock")
++    private void setDisable3dReasonLocked(Disable3dReason reason) {
++        Slog.i(TAG, "Received disable 3d reason: " + reason);
++        if (mDisable3dReasons.isEmpty()) {
++            Slog.d(TAG, "3d no longer allowed, forcing backlight to 2d");
++            setModeLocked(MODE_2D);
++        }
++        mDisable3dReasons.add(reason);
++        send3dDisabledBroadcastLocked();
++    }
++
++    @GuardedBy("mLock")
++    private void clearDisable3dReasonLocked(Disable3dReason reason) {
++        Slog.i(TAG, "Clearing disable 3d reason: " + reason);
++        mDisable3dReasons.remove(reason);
++        if (mDisable3dReasons.isEmpty()) {
++            Slog.d(TAG, "3d is allowed again");
++            mContext.sendBroadcastAsUser(new Intent(ACTION_3D_ENABLED), UserHandle.ALL);
++        } else {
++            send3dDisabledBroadcastLocked();
++        }
++    }
++
++    @GuardedBy("mLock")
++    private void send3dDisabledBroadcastLocked() {
++        List<String> reasons = new ArrayList<>();
++        for (Disable3dReason r : Disable3dReason.values()) {
++            if (mDisable3dReasons.contains(r)) reasons.add(r.name());
++        }
++        Intent intent = new Intent(ACTION_3D_DISABLED);
++        intent.putExtra(EXTRA_DISABLE_REASONS, reasons.toArray(new String[0]));
++        mContext.sendBroadcastAsUser(intent, UserHandle.ALL);
++    }
++
++    private final class HalCallback extends ILeiadispCallback.Stub {
++        @Override
++        public void onThermalEvent(ThermalEvent event) {
++            Slog.i(TAG, "Thermal rule '" + event.ruleName + "': threshold "
++                    + event.thresholdLevel + (event.isTriggered != 0 ? " active" : " inactive")
++                    + " @ " + event.tempDegC + "C");
++            synchronized (mLock) {
++                if ("disable_3D".equals(event.ruleName) && event.isTriggered == 1) {
++                    if (event.thresholdLevel == 1) {
++                        Slog.w(TAG, "Thermal mitigation engaged, disabling 3D.");
++                        setDisable3dReasonLocked(Disable3dReason.OVERHEAT);
++                    } else {
++                        Slog.i(TAG, "Thermal mitigation disabled, re-enabling 3D.");
++                        clearDisable3dReasonLocked(Disable3dReason.OVERHEAT);
++                    }
++                } else if ("LCD_management".equals(event.ruleName)) {
++                    int level = event.thresholdLevel;
++                    if (event.isTriggered == 0) level--;
++                    level = Math.max(0, Math.min(level, BL_2D_THRESHOLDS.length - 1));
++                    mMaximum2dBrightness = BL_2D_THRESHOLDS[level];
++                    updateBacklightsLocked(false);
++                } else {
++                    Slog.i(TAG, "Wrong rule, ignoring.");
++                }
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------------
++    // Binder service (same behaviour as stock LightsService$3)
++
++    private final class BinderService extends ILeiaLightsService.Stub {
++        @Override
++        public void setBrightnessLevel(int level) {
++            synchronized (mLock) {
++                mBrightnessLevel = level;
++                updateBacklightsLocked(false);
++            }
++        }
++
++        @Override
++        public void setBacklightMode(int mode) {
++            requestBacklightMode(mode);
++        }
++
++        @Override
++        public boolean is3DModeAvailable() {
++            synchronized (mLock) {
++                return mDisable3dReasons.isEmpty();
++            }
++        }
++
++        @Override
++        public void setBacklightTransition(float ratio2d, float ratio3d) {
++            synchronized (mLock) {
++                mMode = MODE_TRANSITION;
++                mRatios[IDX_TRANSITION].m2d = ratio2d;
++                mRatios[IDX_TRANSITION].m3d = ratio3d;
++                updateBacklightsLocked(false);
++            }
++        }
++
++        @Override
++        public int getBacklightMode() {
++            synchronized (mLock) {
++                return mMode;
++            }
++        }
++
++        @Override
++        public float[] getBacklightRatios(int mode) {
++            if (mode < MODE_TRANSITION || mode > MODE_3D) return null;
++            synchronized (mLock) {
++                Ratios r = mRatios[mode - 1];
++                return new float[] {r.m2d, r.m3d};
++            }
++        }
++
++        @Override
++        public void setBoostMode(int level) {
++            level = Math.max(0, Math.min(level, MAX_BOOST_LEVEL));
++            synchronized (mLock) {
++                setLightLimitLocked(LIMIT_MODE_2D, DEFAULT_LIMIT_MA + level);
++                mBoostMode = true;
++            }
++        }
++
++        @Override
++        public void disableBoostMode() {
++            synchronized (mLock) {
++                setLightLimitLocked(LIMIT_MODE_2D, DEFAULT_LIMIT_MA);
++                mBoostMode = false;
++            }
++        }
++
++        @Override
++        public void setColorProfile(int mode, int profile) {
++            synchronized (mLock) {
++                if (mode == MODE_2D) {
++                    mColorMode2d = profile;
++                } else if (mode == MODE_3D) {
++                    mColorMode3d = profile;
++                }
++                updateColorModeLocked(mode);
++            }
++        }
++
++        @Override
++        public void setOverbright(boolean active) {
++            synchronized (mLock) {
++                if (active) {
++                    setDisable3dReasonLocked(Disable3dReason.OVERBRIGHT);
++                } else {
++                    clearDisable3dReasonLocked(Disable3dReason.OVERBRIGHT);
++                }
++            }
++        }
++
++        @Override
++        public void setUIOverlay(int source, boolean active) {
++            synchronized (mLock) {
++                if (active) {
++                    if (mUiOverlaySources.isEmpty()) {
++                        setDisable3dReasonLocked(Disable3dReason.UI_OVERLAY);
++                    }
++                    mUiOverlaySources.add(source);
++                } else {
++                    mUiOverlaySources.remove(source);
++                    if (mUiOverlaySources.isEmpty()) {
++                        clearDisable3dReasonLocked(Disable3dReason.UI_OVERLAY);
++                    }
++                }
++            }
++        }
++
++        @Override
++        public int get2dFallbackReason() {
++            int reasons = 0;
++            synchronized (mLock) {
++                for (Disable3dReason r : mDisable3dReasons) reasons |= r.val;
++            }
++            return reasons;
++        }
++    }
++
++    void dump(PrintWriter pw) {
++        synchronized (mLock) {
++            pw.println("Leia lights:");
++            pw.println("  mode=" + mMode + " level=" + mBrightnessLevel + " boost=" + mBoostMode
++                    + " max2d=" + mMaximum2dBrightness);
++            pw.println("  colormode 2D=" + mColorMode2d + " 3D=" + mColorMode3d);
++            pw.println("  ratios 2D=(" + mRatios[IDX_2D].m2d + "," + mRatios[IDX_2D].m3d
++                    + ") 3D=(" + mRatios[IDX_3D].m2d + "," + mRatios[IDX_3D].m3d + ")");
++            pw.println("  2D backlight=" + scaledLevelLocked(false)
++                    + " 3D backlight=" + scaledLevelLocked(true));
++            pw.println("  disable3d=" + mDisable3dReasons + " overlays=" + mUiOverlaySources
++                    + " thermal3d=" + mThermal3dStatus.get());
++        }
++    }
++}
+diff --git a/services/core/java/com/android/server/lights/LeiaLightsInternal.java b/services/core/java/com/android/server/lights/LeiaLightsInternal.java
+new file mode 100644
+index 00000000000..02b6d2c2c1a
+--- /dev/null
++++ b/services/core/java/com/android/server/lights/LeiaLightsInternal.java
+@@ -0,0 +1,34 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.server.lights;
++
++import android.leia.LeiaManager;
++
++/**
++ * In-process access to the Hydrogen One lightfield backlight, for system_server
++ * components (as LocalServices.getService(LeiaLightsInternal.class); null on
++ * devices without the Leia display HAL).
++ */
++public abstract class LeiaLightsInternal {
++    public static final int MODE_2D = LeiaManager.BACKLIGHT_MODE_2D;
++    public static final int MODE_3D = LeiaManager.BACKLIGHT_MODE_3D;
++
++    public abstract int getBacklightMode();
++
++    /** Same as ILeiaLightsService.setBacklightMode (honours 3D-disable reasons). */
++    public abstract void setBacklightMode(int mode);
++}
+diff --git a/services/core/java/com/android/server/lights/LightsService.java b/services/core/java/com/android/server/lights/LightsService.java
+index f712e8de353..f1f4964908e 100644
+--- a/services/core/java/com/android/server/lights/LightsService.java
++++ b/services/core/java/com/android/server/lights/LightsService.java
+@@ -69,6 +69,9 @@ public class LightsService extends SystemService {
+ 
+     private Handler mH;
+ 
++    // RED Hydrogen One lightfield (3D) backlight; null on other devices.
++    private volatile LeiaLights mLeiaLights;
++
+     private final class LightsManagerBinderService extends ILightsManager.Stub {
+ 
+         private final class Session {
+@@ -196,6 +199,11 @@ public class LightsService extends SystemService {
+                             light.mHwLight.id, light.mHwLight.ordinal, light.getColor()));
+                 }
+ 
++                final LeiaLights leia = mLeiaLights;
++                if (leia != null) {
++                    leia.dump(pw);
++                }
++
+                 pw.println("Session clients:");
+                 for (Session session : mSessions) {
+                     pw.println("  Session token=" + session.mToken);
+@@ -295,6 +303,19 @@ public class LightsService extends SystemService {
+                 Slog.w(TAG, "Brightness is not valid: " + brightness);
+                 return;
+             }
++            // On the Hydrogen One the display brightness drives both the 2D and the
++            // lightfield backlight, at ratios set by the current 2D/3D mode. Called
++            // without holding this light's lock: LeiaLights calls back into
++            // setLeiaBacklight() with its own lock held.
++            final LeiaLights leia = mLeiaLights;
++            if (leia != null && mHwLight.type == LightsManager.LIGHT_ID_BACKLIGHT
++                    && brightnessMode != BRIGHTNESS_MODE_LOW_PERSISTENCE
++                    && !shouldBeInLowPersistenceMode()) {
++                leia.onDisplayBrightness(
++                        BrightnessSynchronizer.brightnessFloatToInt(getContext(), brightness),
++                        brightnessMode);
++                return;
++            }
+             synchronized (this) {
+                 // LOW_PERSISTENCE cannot be manually set
+                 if (brightnessMode == BRIGHTNESS_MODE_LOW_PERSISTENCE) {
+@@ -329,6 +350,15 @@ public class LightsService extends SystemService {
+             }
+         }
+ 
++        /** 2D backlight level (0-255) already scaled by LeiaLights. */
++        void setLeiaBacklight(int level, int brightnessMode) {
++            synchronized (this) {
++                int color = level & 0x000000ff;
++                color = 0xff000000 | (color << 16) | (color << 8) | color;
++                setLightLocked(color, LIGHT_FLASH_NONE, 0, 0, brightnessMode);
++            }
++        }
++
+         @Override
+         public void setColor(int color) {
+             synchronized (this) {
+@@ -542,6 +572,14 @@ public class LightsService extends SystemService {
+ 
+     @Override
+     public void onBootPhase(int phase) {
++        if (phase == PHASE_LOCK_SETTINGS_READY) {
++            final LightImpl backlight = mLightsByType[LightsManager.LIGHT_ID_BACKLIGHT];
++            if (backlight != null) {
++                mLeiaLights = LeiaLights.create(getContext(), mH,
++                        (level, mode) -> backlight.setLeiaBacklight(level, mode),
++                        backlight.getColor() & 0xff);
++            }
++        }
+     }
+ 
+     private int getVrDisplayMode() {
+diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
+index f1b110de37a..fb50a0d366d 100644
+--- a/services/core/java/com/android/server/wm/DisplayContent.java
++++ b/services/core/java/com/android/server/wm/DisplayContent.java
+@@ -212,7 +212,9 @@ import com.android.internal.util.function.pooled.PooledConsumer;
+ import com.android.internal.util.function.pooled.PooledFunction;
+ import com.android.internal.util.function.pooled.PooledLambda;
+ import com.android.internal.util.function.pooled.PooledPredicate;
++import com.android.server.LocalServices;
+ import com.android.server.inputmethod.InputMethodManagerInternal;
++import com.android.server.lights.LeiaLightsInternal;
+ import com.android.server.policy.WindowManagerPolicy;
+ import com.android.server.protolog.common.ProtoLog;
+ import com.android.server.wm.utils.DisplayRotationUtil;
+@@ -4780,6 +4782,15 @@ class DisplayContent extends WindowContainer<DisplayContent.DisplayChildWindowCo
+             ProtoLog.w(WM_DEBUG_APP_TRANSITIONS,
+                     "Execute app transition: %s, displayId: %d Callers=%s",
+                     mAppTransition, mDisplayId, Debug.getCallers(5));
++            if (isDefaultDisplay) {
++                // Hydrogen One: like RED's stock WindowManagerService, drop the panel
++                // to 2D on every app transition; 3D apps request 3D again when shown.
++                final LeiaLightsInternal leia =
++                        LocalServices.getService(LeiaLightsInternal.class);
++                if (leia != null) {
++                    leia.setBacklightMode(LeiaLightsInternal.MODE_2D);
++                }
++            }
+             mAppTransition.setReady();
+             mWmService.mWindowPlacerLocked.requestTraversal();
+         }

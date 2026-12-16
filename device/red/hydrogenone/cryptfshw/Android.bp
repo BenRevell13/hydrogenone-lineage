@@ -1,0 +1,39 @@
+// RED Hydrogen One: Lineage cryptfshw QSEE HAL, built self-contained.
+//
+// The device runs the stock Android 9 vendor image (VNDK 28). The stock
+// hardware/lineage build links Android 11 libhidlbase/libbase/libutils, whose
+// ABI differs from the VNDK 28 copies the vendor linker namespace provides.
+// This variant links those statically and only depends on LL-NDK libraries
+// (libc, libm, libdl, liblog), so it runs against the Pie vendor environment.
+// Sources copied from hardware/lineage/interfaces/cryptfshw/1.0 (Apache 2.0).
+
+cc_binary {
+    name: "vendor.qti.hardware.cryptfshw@1.0-service-qti.qsee.hydrogenone",
+    defaults: ["hidl_defaults"],
+    vendor: true,
+    relative_install_path: "hw",
+    init_rc: ["vendor.qti.hardware.cryptfshw@1.0-service-qti.qsee.hydrogenone.rc"],
+    srcs: [
+        "CryptfsHw.cpp",
+        "CryptfsHwUtils.cpp",
+        "QSEEComController.cpp",
+        "service.cpp",
+        "processgroup_stub.cpp",
+    ],
+    generated_sources: ["vendor.qti.hardware.cryptfshw@1.0_genc++"],
+    generated_headers: ["vendor.qti.hardware.cryptfshw@1.0_genc++_headers"],
+    header_libs: ["generated_kernel_headers"],
+    local_include_dirs: ["."],
+    static_libs: [
+        "libhidlbase",
+        "libbase",
+        "libutils",
+        "libcutils",
+    ],
+    shared_libs: [
+        "libdl",
+        "liblog",
+        "libvndksupport",
+    ],
+    stl: "c++_static",
+}

@@ -1,0 +1,12 @@
+bootable/recovery bootable_recovery.patch
+build/make build_make.patch
+frameworks/base frameworks_base.patch
+hardware/qcom-caf/common hardware_qcom-caf_common.patch
+hardware/qcom-caf/msm8998/display hardware_qcom-caf_msm8998_display.patch
+kernel/configs kernel_configs.patch
+packages/apps/LineageParts packages_apps_LineageParts.patch
+packages/apps/Settings packages_apps_Settings.patch
+packages/inputmethods/LatinIME packages_inputmethods_LatinIME.patch
+system/apex system_apex.patch
+system/vold system_vold.patch
+vendor/lineage vendor_lineage.patch

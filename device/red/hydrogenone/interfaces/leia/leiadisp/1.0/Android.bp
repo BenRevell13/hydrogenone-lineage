@@ -1,0 +1,13 @@
+hidl_interface {
+    name: "vendor.leia.hardware.leiadisp@1.0",
+    root: "vendor.leia.hardware",
+    srcs: [
+        "types.hal",
+        "ILeiadisp.hal",
+        "ILeiadispCallback.hal",
+    ],
+    interfaces: [
+        "android.hidl.base@1.0",
+    ],
+    gen_java: true,
+}

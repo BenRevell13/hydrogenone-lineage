@@ -1,0 +1,4 @@
+# Label of the empty mount point in the system image. The stock vendor image is
+# used, so this is only read when building images; on the device the mounted
+# partition carries its own labels.
+/ftd                u:object_r:rootfs:s0

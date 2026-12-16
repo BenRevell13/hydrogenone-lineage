@@ -1,0 +1,8 @@
+# The stock vendor tool deviceftm reads the factory code from the deviceinfo
+# partition and stores the result (H1A1000 or H1T1000) in persist.sys.cit.model.
+# Apps may not read that property, so republish just the model for Settings.
+on property:persist.sys.cit.model=H1A1000
+    setprop ro.hydrogenone.model H1A1000
+
+on property:persist.sys.cit.model=H1T1000
+    setprop ro.hydrogenone.model H1T1000
