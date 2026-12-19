@@ -9,6 +9,9 @@ and come from the stock firmware or apps of a phone that you own. They include:
 - RED's IMS app: `tools/ims/make_ims.py` patches the stock `ims.apk` and checks its hash first
 - the stock kernel and boot image
 - Google Photos
+- RED's File Manager 2.0.0, and its `libInfoGetter.so` with one instruction changed
+  (the change is described in `branding/filemanager/Android.mk`)
+- MPV 3D 2022-10-30, downloaded from its author (link in `branding/mpv3d/Android.mk`)
 
 Some entries are modified copies, so a file straight from stock will have another
 hash. `branding/camera/RedCameraLab.apk` is our own modified copy of RED's camera and

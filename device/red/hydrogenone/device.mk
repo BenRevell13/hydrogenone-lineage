@@ -133,3 +133,13 @@ PRODUCT_PACKAGES += \
 # which has no earpiece, so calls could only use the loudspeaker.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/hydrogenone/audio_policy_configuration.xml
+
+# 3D video player for files that RED's own player does not open
+PRODUCT_PACKAGES += \
+    MPV3D
+
+# RED File Manager; the XML hides the icon of Android's own Files app
+PRODUCT_PACKAGES += \
+    CloudmindsFileManager
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/branding/filemanager/hydrogenone-filemanager.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/sysconfig/hydrogenone-filemanager.xml

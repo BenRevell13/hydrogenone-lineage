@@ -43,3 +43,9 @@ two redraws overlapped, which froze RED's camera. The `frameworks/base` patch fi
 
 **Model number.** H1A1000 and H1T1000 are told apart by a property that the stock
 vendor sets from factory data.
+
+## RED's camera and the gallery
+
+RED's camera adds a `data_format` column when it registers a photo. Only RED's
+MediaProvider had that column. Android 11 refused the whole entry, so the photo was saved
+but missing from the gallery until the next scan. The MediaProvider patch drops the column.

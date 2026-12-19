@@ -9,6 +9,7 @@ lineage-sdk lineage-sdk.patch
 packages/apps/LineageParts packages_apps_LineageParts.patch
 packages/apps/Settings packages_apps_Settings.patch
 packages/inputmethods/LatinIME packages_inputmethods_LatinIME.patch
+packages/providers/MediaProvider packages_providers_MediaProvider.patch
 system/apex system_apex.patch
 system/core system_core.patch
 system/vold system_vold.patch

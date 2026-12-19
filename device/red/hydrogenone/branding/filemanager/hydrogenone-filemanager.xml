@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RED's File Manager is the file browser. Android's own Files app stays installed,
+     without a launcher icon, because it is the file picker for other apps. -->
+<config>
+    <component-override package="com.android.documentsui">
+        <component class=".LauncherActivity" enabled="false" />
+    </component-override>
+</config>

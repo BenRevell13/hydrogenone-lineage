@@ -5,11 +5,11 @@ Android 11 build. The current version has only been used for a short time.
 
 | Confirmed by a person | Not tried yet |
 |---|---|
-| calls with earpiece, speaker and microphone | exFAT cards |
-| Wi-Fi | battery life and stability over days |
+| calls with earpiece, speaker and microphone | battery life and stability over days |
+| Wi-Fi, exFAT cards | **the rear connector driver** |
 | cameras, 3D video, fingerprint, Bluetooth audio (on slightly earlier builds) | |
 
-Known gaps: the rear accessory connector, RED's `/proc` entries for the factory
+Known gaps: RED's `/proc` entries for the factory
 addresses and model, and now and then a "Write profile error: 5" from the speaker amplifier
 driver, which did not affect the sound.
 
@@ -33,6 +33,17 @@ debugging that RED left on.
 | Sound card `msm8998.c` | Code Aurora msm-4.4 kernel, with the amplifiers added |
 | Fingerprint `fpc1020` | Google's Pixel 2 kernel, changed to match RED's interface |
 | LM36923H 3D backlight | written by us from the behaviour of the stock kernel |
+| Rear connector `hydrogen_smartport` | written by us from the behaviour of the stock kernel |
+
+## Rear connector
+
+38 contacts in staggered rows of 13, 12 and 13. RED released no accessory for it. The
+software side has accessory detection and an ID voltage, power out and in, a serial
+port, PCIe and a camera reset line. **Which contact does what, and at which voltage, is
+unknown, so do not connect anything.** The driver builds but has not been run on a phone
+yet. It keeps the stock `/sys/class/smartp/smartctrl` files, starts with every output
+off and never enables power out and power in together. To leave it out, remove
+`CONFIG_HYDROGEN_SMARTPORT` from `red.fragment`.
 
 ## Things that cost us time
 
@@ -45,7 +56,8 @@ debugging that RED left on.
 - **Compressed audio:** `msm-dai-fe.c` and `soc-compress.c` need small changes, or the
   sound card crashes or is refused at start.
 - **Amplifier firmware** is in `/vendor/etc/firmware`; the `system/core` patch adds that path.
-- Do not read the whole `asoc` folder in debugfs. That crashed the phone once.
+- Do not read the whole `asoc` folder in debugfs, or `gpio` and the `pinctrl` pin lists.
+  Each of them crashed or froze the phone once.
 
 ## Building
 

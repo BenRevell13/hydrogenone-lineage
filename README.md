@@ -25,12 +25,16 @@ kernel or on our experimental source-built one, see [kernel-source/](kernel-sour
 | Fingerprint, screen lock, storage encryption | |
 | Two-stage camera button, NFC tag reading | |
 | Wi-Fi, sound, front notification light while charging | |
+| Memory card (exFAT) | |
+| RED's File Manager, MPV 3D video player | apps not included here |
 
 | Not working or not tested | |
 |---|---|
 | Video calling, Wi-Fi calling | not ported |
 | Emergency calls over VoLTE | **untested, do not rely on this phone for them** |
 | Automatic brightness in 3D mode | RED's version is not ported |
+| Monitor over USB-C | picture only, with temporary settings; see [docs/MONITOR.md](docs/MONITOR.md) |
+| Rear pogo connector | driver written, **never run on a phone**; see kernel-source/README.md |
 | NFC payments, second SIM, H1T1000 model | untested |
 
 **Security:** the Android code gets LineageOS's fixes, but the drivers and

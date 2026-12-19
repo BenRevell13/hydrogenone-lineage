@@ -6547,6 +6547,403 @@ index 00000000..f2e715ad
 +MODULE_AUTHOR("Synaptics, Inc.");
 +MODULE_DESCRIPTION("Synaptics DSX I2C Bus Support Module");
 +MODULE_LICENSE("GPL v2");
+diff --git a/drivers/misc/Kconfig b/drivers/misc/Kconfig
+index 52f75b1f..711d68fd 100644
+--- a/drivers/misc/Kconfig
++++ b/drivers/misc/Kconfig
+@@ -579,6 +579,13 @@ config MEMORY_STATE_TIME
+ 	help
+ 	  Memory time statistics exported to /sys/kernel/memory_state_time
+ 
++config HYDROGEN_SMARTPORT
++	bool "RED Hydrogen One accessory connector"
++	depends on OF && GPIOLIB && INPUT && SENSORS_QPNP_ADC_VOLTAGE
++	help
++	  Attach detection, accessory ID and control lines of the pogo
++	  connector on the back of the RED Hydrogen One.
++
+ source "drivers/misc/c2port/Kconfig"
+ source "drivers/misc/eeprom/Kconfig"
+ source "drivers/misc/cb710/Kconfig"
+diff --git a/drivers/misc/Makefile b/drivers/misc/Makefile
+index b0718228..ebadeff1 100644
+--- a/drivers/misc/Makefile
++++ b/drivers/misc/Makefile
+@@ -66,3 +66,4 @@ obj-$(CONFIG_UID_SYS_STATS) += uid_sys_stats.o
+ obj-y				+= qcom/
+ obj-$(CONFIG_QPNP_MISC) 	+= qpnp-misc.o
+ obj-$(CONFIG_MEMORY_STATE_TIME) += memory_state_time.o
++obj-$(CONFIG_HYDROGEN_SMARTPORT) += hydrogen_smartport.o
+diff --git a/drivers/misc/hydrogen_smartport.c b/drivers/misc/hydrogen_smartport.c
+new file mode 100644
+index 00000000..4682dac1
+--- /dev/null
++++ b/drivers/misc/hydrogen_smartport.c
+@@ -0,0 +1,364 @@
++/*
++ * RED Hydrogen One rear accessory connector ("smartport")
++ *
++ * Independent driver for the "cloudminds,smartport" device tree node. It keeps
++ * the interface of the kernel the phone shipped with: the control files in
++ * /sys/class/smartp/smartctrl, the SMARTP_EVT= uevents and the key event sent
++ * when an accessory is attached or removed.
++ *
++ * Every control line starts low, as on the original kernel. Beyond that kernel,
++ * power out and power in cannot be enabled together, and both are switched off
++ * when an accessory is removed.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 and
++ * only version 2 as published by the Free Software Foundation.
++ */
++#include <linux/device.h>
++#include <linux/gpio.h>
++#include <linux/input.h>
++#include <linux/interrupt.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/of_gpio.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/platform_device.h>
++#include <linux/qpnp/qpnp-adc.h>
++#include <linux/workqueue.h>
++
++#define EVT_CLIENT_REQ		2	/* 0 = attached, 1 = removed */
++#define ACC_ID_CHANNEL		((enum qpnp_vadc_channels)0x13)
++#define CLIENT_REQ_DELAY_MS	10
++
++enum { VBUS_OUT, DC_IN, EXT_5V_OCP, EXT_GPIO1, EXTSWSEL, CAM_RSTN, NUM_OUT };
++
++static const char * const out_prop[NUM_OUT] = {
++	"cm,vbus-out-en", "cm,dc-in-en", "cm,ext-5v-ocp",
++	"cm,ext-gpio", "cm,extswsel", "cm,cam-rstn",
++};
++
++struct smartport {
++	struct device *dev;
++	struct device *ctl;
++	struct input_dev *input;
++	struct qpnp_vadc_chip *vadc;
++	struct mutex lock;		/* output lines and det state */
++	struct delayed_work det_work;
++	struct delayed_work req_work;
++	int out[NUM_OUT];
++	int det_gpio;
++	int req_gpio;
++	int det;			/* line level: 0 = attached */
++	u32 key;
++	u32 debounce;
++};
++
++static void smartport_event(struct smartport *sp, int evt)
++{
++	char buf[16];
++	char *env[] = { buf, NULL };
++
++	snprintf(buf, sizeof(buf), "SMARTP_EVT=%d", evt);
++	kobject_uevent_env(&sp->ctl->kobj, KOBJ_CHANGE, env);
++}
++
++static void smartport_det_work(struct work_struct *work)
++{
++	struct smartport *sp = container_of(to_delayed_work(work),
++					    struct smartport, det_work);
++	int det = gpio_get_value_cansleep(sp->det_gpio);
++
++	mutex_lock(&sp->lock);
++	if (det == sp->det) {
++		mutex_unlock(&sp->lock);
++		return;
++	}
++	sp->det = det;
++	if (det) {
++		gpio_set_value_cansleep(sp->out[VBUS_OUT], 0);
++		gpio_set_value_cansleep(sp->out[DC_IN], 0);
++	}
++	mutex_unlock(&sp->lock);
++
++	dev_info(sp->dev, "accessory %s\n", det ? "removed" : "attached");
++	smartport_event(sp, det);
++	input_report_key(sp->input, sp->key, 1);
++	input_sync(sp->input);
++	input_report_key(sp->input, sp->key, 0);
++	input_sync(sp->input);
++}
++
++static void smartport_req_work(struct work_struct *work)
++{
++	struct smartport *sp = container_of(to_delayed_work(work),
++					    struct smartport, req_work);
++
++	if (!gpio_get_value_cansleep(sp->req_gpio))
++		smartport_event(sp, EVT_CLIENT_REQ);
++}
++
++static irqreturn_t smartport_det_irq(int irq, void *data)
++{
++	struct smartport *sp = data;
++
++	mod_delayed_work(system_wq, &sp->det_work,
++			 msecs_to_jiffies(sp->debounce));
++	return IRQ_HANDLED;
++}
++
++static irqreturn_t smartport_req_irq(int irq, void *data)
++{
++	struct smartport *sp = data;
++
++	mod_delayed_work(system_wq, &sp->req_work,
++			 msecs_to_jiffies(CLIENT_REQ_DELAY_MS));
++	return IRQ_HANDLED;
++}
++
++static ssize_t out_show(struct device *dev, char *buf, int line)
++{
++	struct smartport *sp = dev_get_drvdata(dev);
++
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 gpio_get_value_cansleep(sp->out[line]));
++}
++
++static ssize_t out_store(struct device *dev, const char *buf, size_t count,
++			 int line)
++{
++	struct smartport *sp = dev_get_drvdata(dev);
++	int other = line == VBUS_OUT ? DC_IN : line == DC_IN ? VBUS_OUT : -1;
++	unsigned int val;
++	int ret;
++
++	ret = kstrtouint(buf, 10, &val);
++	if (ret)
++		return ret;
++	if (val > 1)
++		return -EINVAL;
++
++	mutex_lock(&sp->lock);
++	if (val && other >= 0 && gpio_get_value_cansleep(sp->out[other]))
++		ret = -EBUSY;
++	else
++		gpio_set_value_cansleep(sp->out[line], val);
++	mutex_unlock(&sp->lock);
++
++	if (!ret)
++		dev_info(sp->dev, "%s = %u\n", out_prop[line], val);
++	return ret ? ret : count;
++}
++
++#define SMARTPORT_OUT(_name, _line)					\
++static ssize_t _name##_show(struct device *dev,				\
++			    struct device_attribute *attr, char *buf)	\
++{									\
++	return out_show(dev, buf, _line);				\
++}									\
++static ssize_t _name##_store(struct device *dev,			\
++			     struct device_attribute *attr,		\
++			     const char *buf, size_t count)		\
++{									\
++	return out_store(dev, buf, count, _line);			\
++}									\
++static DEVICE_ATTR_RW(_name)
++
++SMARTPORT_OUT(vbus_out_en, VBUS_OUT);
++SMARTPORT_OUT(dc_in_en, DC_IN);
++SMARTPORT_OUT(ext_5v_ocp, EXT_5V_OCP);
++SMARTPORT_OUT(ext_gpio1, EXT_GPIO1);
++SMARTPORT_OUT(extswsel, EXTSWSEL);
++SMARTPORT_OUT(cam_rstn, CAM_RSTN);
++
++static ssize_t plug_det_n_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct smartport *sp = dev_get_drvdata(dev);
++
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 gpio_get_value_cansleep(sp->det_gpio));
++}
++static DEVICE_ATTR_RO(plug_det_n);
++
++static ssize_t ext_gpio2_show(struct device *dev,
++			      struct device_attribute *attr, char *buf)
++{
++	struct smartport *sp = dev_get_drvdata(dev);
++
++	return scnprintf(buf, PAGE_SIZE, "%d\n",
++			 gpio_get_value_cansleep(sp->req_gpio));
++}
++static DEVICE_ATTR_RO(ext_gpio2);
++
++static ssize_t acc_id_adc_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct smartport *sp = dev_get_drvdata(dev);
++	struct qpnp_vadc_result res;
++	int ret;
++
++	ret = qpnp_vadc_read(sp->vadc, ACC_ID_CHANNEL, &res);
++	if (ret)
++		return ret;
++	return scnprintf(buf, PAGE_SIZE, "%lld\n", res.physical);
++}
++static DEVICE_ATTR_RO(acc_id_adc);
++
++static struct attribute *smartport_attrs[] = {
++	&dev_attr_plug_det_n.attr,
++	&dev_attr_acc_id_adc.attr,
++	&dev_attr_vbus_out_en.attr,
++	&dev_attr_dc_in_en.attr,
++	&dev_attr_ext_5v_ocp.attr,
++	&dev_attr_ext_gpio1.attr,
++	&dev_attr_ext_gpio2.attr,
++	&dev_attr_extswsel.attr,
++	&dev_attr_cam_rstn.attr,
++	NULL
++};
++ATTRIBUTE_GROUPS(smartport);
++
++static struct class smartport_class = {
++	.name = "smartp",
++	.owner = THIS_MODULE,
++};
++
++static int smartport_input_gpio(struct smartport *sp, const char *prop)
++{
++	int gpio = of_get_named_gpio(sp->dev->of_node, prop, 0);
++	int ret;
++
++	if (gpio < 0)
++		return gpio;
++	ret = devm_gpio_request_one(sp->dev, gpio, GPIOF_IN, prop);
++	return ret ? ret : gpio;
++}
++
++static int smartport_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct device_node *np = dev->of_node;
++	struct pinctrl *pinctrl;
++	struct smartport *sp;
++	int i, ret;
++
++	sp = devm_kzalloc(dev, sizeof(*sp), GFP_KERNEL);
++	if (!sp)
++		return -ENOMEM;
++	sp->dev = dev;
++	mutex_init(&sp->lock);
++	INIT_DELAYED_WORK(&sp->det_work, smartport_det_work);
++	INIT_DELAYED_WORK(&sp->req_work, smartport_req_work);
++	platform_set_drvdata(pdev, sp);
++
++	ret = of_property_read_u32(np, "linux,code", &sp->key);
++	if (ret)
++		return ret;
++	if (of_property_read_u32(np, "debounce-interval", &sp->debounce))
++		sp->debounce = 15;
++
++	sp->vadc = qpnp_get_vadc(dev, "acc_id");
++	if (IS_ERR(sp->vadc))
++		return PTR_ERR(sp->vadc);
++
++	/* Drive the control lines low before anything else */
++	for (i = 0; i < NUM_OUT; i++) {
++		sp->out[i] = of_get_named_gpio(np, out_prop[i], 0);
++		if (sp->out[i] < 0)
++			return sp->out[i];
++		ret = devm_gpio_request_one(dev, sp->out[i],
++					    GPIOF_OUT_INIT_LOW, out_prop[i]);
++		if (ret) {
++			dev_err(dev, "%s: gpio request failed: %d\n",
++				out_prop[i], ret);
++			return ret;
++		}
++	}
++
++	pinctrl = devm_pinctrl_get_select(dev, "smartport_active");
++	if (IS_ERR(pinctrl))
++		return PTR_ERR(pinctrl);
++
++	sp->det_gpio = smartport_input_gpio(sp, "cm,plug-detn");
++	if (sp->det_gpio < 0)
++		return sp->det_gpio;
++	sp->req_gpio = smartport_input_gpio(sp, "cm,ext-gpio2");
++	if (sp->req_gpio < 0)
++		return sp->req_gpio;
++
++	sp->input = devm_input_allocate_device(dev);
++	if (!sp->input)
++		return -ENOMEM;
++	sp->input->name = "smartp_gpio_keys";
++	sp->input->phys = "smartp_gpio_keys/input0";
++	sp->input->id.bustype = BUS_HOST;
++	input_set_capability(sp->input, EV_KEY, sp->key);
++	ret = input_register_device(sp->input);
++	if (ret)
++		return ret;
++
++	sp->det = gpio_get_value_cansleep(sp->det_gpio);
++
++	sp->ctl = device_create_with_groups(&smartport_class, dev, MKDEV(0, 0),
++					    sp, smartport_groups, "smartctrl");
++	if (IS_ERR(sp->ctl))
++		return PTR_ERR(sp->ctl);
++
++	ret = devm_request_irq(dev, gpio_to_irq(sp->det_gpio),
++			       smartport_det_irq,
++			       IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING,
++			       "smartport_det", sp);
++	if (ret)
++		goto err_ctl;
++	ret = devm_request_irq(dev, gpio_to_irq(sp->req_gpio),
++			       smartport_req_irq, IRQF_TRIGGER_FALLING,
++			       "smartport_req", sp);
++	if (ret) {
++		devm_free_irq(dev, gpio_to_irq(sp->det_gpio), sp);
++		cancel_delayed_work_sync(&sp->det_work);
++		goto err_ctl;
++	}
++
++	/* Catch a change between the first read and the interrupt */
++	mod_delayed_work(system_wq, &sp->det_work,
++			 msecs_to_jiffies(sp->debounce));
++
++	dev_info(dev, "ready, accessory %s\n", sp->det ? "absent" : "attached");
++	return 0;
++
++err_ctl:
++	device_unregister(sp->ctl);
++	return ret;
++}
++
++static const struct of_device_id smartport_of_match[] = {
++	{ .compatible = "cloudminds,smartport" },
++	{ }
++};
++
++static struct platform_driver smartport_driver = {
++	.probe = smartport_probe,
++	.driver = {
++		.name = "hydrogen-smartport",
++		.of_match_table = smartport_of_match,
++		.suppress_bind_attrs = true,
++	},
++};
++
++static int __init smartport_init(void)
++{
++	int ret = class_register(&smartport_class);
++
++	if (ret)
++		return ret;
++	ret = platform_driver_register(&smartport_driver);
++	if (ret)
++		class_unregister(&smartport_class);
++	return ret;
++}
++late_initcall(smartport_init);
++
++MODULE_DESCRIPTION("RED Hydrogen One accessory connector");
++MODULE_LICENSE("GPL v2");
 diff --git a/drivers/soc/qcom/qdsp6v2/apr.c b/drivers/soc/qcom/qdsp6v2/apr.c
 index 30603086..b40ec456 100644
 --- a/drivers/soc/qcom/qdsp6v2/apr.c
