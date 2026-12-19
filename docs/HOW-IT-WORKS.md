@@ -18,6 +18,21 @@ background picture. The frames must be at exactly that offset or the 3D is wrong
 `vendor.qti.hardware.radio.am@1.0`. The small `QcRilAm` app passes it to the audio
 system; without it calls are silent.
 
+**Earpiece.** Android 11 reads the vendor's simpler audio device list, which has no
+earpiece, so calls could only use the loudspeaker. `audio/audio_policy_configuration.xml` is a
+corrected copy; the `frameworks/av` patch loads it first.
+
+**3D video sound.** RED's camera stamps 3D frames with a clock that also runs during sleep,
+so the picture started long after the sound and the video would not play. The
+`frameworks/av` patch detects this and corrects the times.
+
+**Front light.** RED's light HAL blinks it through files that only root could write to;
+`init.hydrogenone.leds.rc` changes their owner.
+
+**Slots.** `update_verifier` marks the running slot as good. Without it the bootloader
+falls back to stock Android 9 after seven starts, and that damages the labels on the shared
+data partition. `sepolicy/private/file_contexts` has a line to repair them.
+
 **VoLTE.** Android 11 looks for an IMS service only if the feature
 `android.hardware.telephony.ims` is declared. RED's IMS app then needs the patches in
 `tools/ims/make_ims.py`: the video call parts are switched off because their

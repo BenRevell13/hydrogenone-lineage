@@ -2,10 +2,11 @@
 
 LineageOS has `lineage-22.2` (Android 15) branches for other msm8998 phones: OnePlus 5
 and 5T, Xiaomi and Essential. Their kernel is 4.4.302 with features that newer Android
-versions need. The Hydrogen One runs RED's 4.4.153 binary, so the kernel comes first:
+versions need. The Hydrogen One came with RED's 4.4.153 binary, so the kernel comes first:
 
 1. Keep Android 11 as the working reference.
-2. Boot a source-built kernel on Android 11. Needed for RED's hardware: device tree,
+2. Boot a source-built kernel on Android 11. **Working since December 2026, still being
+   tested; see [kernel-source/](../kernel-source/README.md).** Needed for RED's hardware: device tree,
    display panel with its 2D/3D switch, LM36923H 3D backlight, touch, cameras,
    fingerprint, audio and charging. The stock kernel's configuration can be read from
    `/proc/config.gz`. It only loads signed modules, so Wi-Fi must be rebuilt too.
@@ -14,6 +15,9 @@ versions need. The Hydrogen One runs RED's 4.4.153 binary, so the kernel comes f
 4. Move to Android 15 and port the framework changes again.
 
 ## What a source-built kernel needs
+
+This was the comparison we started from. Touch, 3D backlight, speakers and exFAT have since
+been added; the `/proc` entries and the rear connector are still missing.
 
 We compared the stock kernel with LineageOS's OnePlus 5 kernel (`lineage-22.2`) by
 options, function names and device tree. Nearly everything is there. Missing:

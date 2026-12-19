@@ -13,17 +13,18 @@ and no files from RED, Leia, Qualcomm or Google**; see
 
 ## Status
 
-Tested on one H1A1000 with the stock Android 9 vendor partition and kernel.
+Tested on one H1A1000 with the stock Android 9 vendor partition. It runs on RED's own
+kernel or on our experimental source-built one, see [kernel-source/](kernel-source/README.md).
 
 | Works | Notes |
 |---|---|
 | 3D display, 3D boot animation | Leia service re-implemented in the Android 11 framework |
 | RED camera, 3D/4V photo and video, 4K video | RED's own app; calibration is read from `ftd` |
-| Calls, LTE data, call audio | |
+| Calls, LTE data, earpiece, speakerphone | |
 | VoLTE | RED's Android 9 IMS app, patched; tested on one carrier |
 | Fingerprint, screen lock, storage encryption | |
 | Two-stage camera button, NFC tag reading | |
-| Wi-Fi, sound | |
+| Wi-Fi, sound, front notification light while charging | |
 
 | Not working or not tested | |
 |---|---|
@@ -32,14 +33,15 @@ Tested on one H1A1000 with the stock Android 9 vendor partition and kernel.
 | Automatic brightness in 3D mode | RED's version is not ported |
 | NFC payments, second SIM, H1T1000 model | untested |
 
-**Security:** the Android code gets LineageOS's fixes, but the kernel, drivers
-and firmware are RED's from 2018-2019 and have known holes. Settings shows the
+**Security:** the Android code gets LineageOS's fixes, but the drivers and
+firmware, and the kernel unless you use ours, are RED's from 2018-2019 and have known holes. Settings shows the
 official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
 
 ## Layout
 
 - `device/red/hydrogenone/`: device tree
 - `patches/`: changes to LineageOS projects. `BASES.txt` lists the commits they were made on.
+- `kernel-source/`: patch, settings and scripts for the source-built kernel
 - `tools/`: scripts for editing the vendor image, the RED launcher and the IMS app
 - `apply.sh`: copies the device tree and applies the patches
 - `docs/`: building, design notes, missing files, newer Android versions
@@ -50,7 +52,7 @@ official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
    As far as we know RED does not have it: CloudMinds, which developed the phone's
    software, did, and people who asked them have had no reply. If you have any part
    of it, please open an issue.
-2. msm8998 experience: moving the phone to a source-built kernel and then
+2. msm8998 experience: improving the source-built kernel and then moving to
    Android 15. See [docs/NEWER-ANDROID.md](docs/NEWER-ANDROID.md).
 3. Testers with an H1T1000 or another carrier.
 

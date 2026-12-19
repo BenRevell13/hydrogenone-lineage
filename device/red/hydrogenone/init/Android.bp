@@ -15,3 +15,9 @@ prebuilt_etc {
     src: "init.hydrogenone.model.rc",
     sub_dir: "init",
 }
+
+prebuilt_etc {
+    name: "init.hydrogenone.leds.rc",
+    src: "init.hydrogenone.leds.rc",
+    sub_dir: "init",
+}

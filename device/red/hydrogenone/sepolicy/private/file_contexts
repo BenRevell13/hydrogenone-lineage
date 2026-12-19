@@ -1,0 +1,4 @@
+# Matches no real file. Changing this line changes every /data folder's label
+# fingerprint, so init relabels all of /data once on the next start.
+# v1 (2026-12-17): repair labels after stock Android 9 ran on this data.
+/data/.*/\.hydrogenone-relabel-v1	u:object_r:system_data_file:s0

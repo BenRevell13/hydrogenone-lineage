@@ -1,0 +1,6 @@
+# Front RGB light. RED's light HAL runs as "system" and blinks by writing to
+# these files; the kernel creates them for root only.
+on boot
+    chown system system /sys/class/leds/red/blink
+    chown system system /sys/class/leds/green/blink
+    chown system system /sys/class/leds/blue/blink

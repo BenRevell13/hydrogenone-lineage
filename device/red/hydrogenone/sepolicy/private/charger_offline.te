@@ -1,0 +1,5 @@
+# Offline charging screen. RED's vendor init.rc starts /charger with
+# "seclabel u:r:healthd:s0", as Android 9 expected. On Android 11 the program
+# has its own label, so healthd must be allowed to be started from it.
+allow healthd charger_exec:file { entrypoint open read execute getattr map };
+get_prop(healthd, charger_prop)

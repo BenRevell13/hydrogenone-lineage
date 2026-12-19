@@ -14,7 +14,8 @@
        m systemimage
 
    The build system also expects a kernel tree in `kernel/red/hydrogenone` for its
-   headers. We use Google's 4.4 msm kernel there; the phone runs RED's binary.
+   headers. We use Google's 4.4 msm kernel there; the boot image is made separately,
+   from RED's binary or from `kernel-source/`.
 
 The system image is protected by dm-verity, so rebuild it instead of editing it.
 

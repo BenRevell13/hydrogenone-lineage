@@ -1,0 +1,10 @@
+diff --git a/rootdir/ueventd.rc b/rootdir/ueventd.rc
+index 9c2cdf27f..5e4920b0d 100644
+--- a/rootdir/ueventd.rc
++++ b/rootdir/ueventd.rc
+@@ -1,4 +1,4 @@
+-firmware_directories /etc/firmware/ /odm/firmware/ /vendor/firmware/ /firmware/image/
++firmware_directories /etc/firmware/ /odm/firmware/ /vendor/firmware/ /firmware/image/ /vendor/etc/firmware/
+ uevent_socket_rcvbuf_size 16M
+ 
+ subsystem graphics

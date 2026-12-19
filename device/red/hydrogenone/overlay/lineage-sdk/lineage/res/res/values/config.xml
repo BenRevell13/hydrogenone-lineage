@@ -3,4 +3,7 @@
     <!-- Camera (32) + volume rocker (64) -->
     <integer name="config_deviceHardwareKeys">96</integer>
     <integer name="config_deviceHardwareWakeKeys">96</integer>
+
+    <!-- Front RGB light: RGB notification (1) + RGB battery (2) + pulsing (8) + battery light (64) -->
+    <integer name="config_deviceLightCapabilities">75</integer>
 </resources>

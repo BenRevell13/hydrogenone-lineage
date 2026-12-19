@@ -95,6 +95,10 @@ PRODUCT_PACKAGES += \
 # framework starts its fingerprint service
 PRODUCT_PACKAGES += \
     init.hydrogenone.fps.rc
+
+# Front RGB light: let the light HAL blink it
+PRODUCT_PACKAGES += \
+    init.hydrogenone.leds.rc
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.fingerprint.xml
 
@@ -120,3 +124,12 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
 # decrypt if they differ.
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.hydrogenone.source_date=2026-12-16
+
+# Marks slot B "booted successfully" so the bootloader never falls back to stock slot A
+PRODUCT_PACKAGES += \
+    update_verifier
+
+# Audio device list with the earpiece. Android 11 reads the vendor's simpler list,
+# which has no earpiece, so calls could only use the loudspeaker.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/hydrogenone/audio_policy_configuration.xml

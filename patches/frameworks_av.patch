@@ -1,0 +1,152 @@
+diff --git a/media/libstagefright/MediaCodecSource.cpp b/media/libstagefright/MediaCodecSource.cpp
+index c6ae1596de..f772305ce8 100644
+--- a/media/libstagefright/MediaCodecSource.cpp
++++ b/media/libstagefright/MediaCodecSource.cpp
+@@ -445,6 +445,10 @@ MediaCodecSource::MediaCodecSource(
+       mPersistentSurface(persistentSurface),
+       mInputBufferTimeOffsetUs(0),
+       mFirstSampleSystemTimeUs(-1LL),
++      mSurfaceStartTimeUs(-1LL),
++      mSurfaceClockOffsetUs(0LL),
++      mSurfaceWaitForSync(false),
++      mSurfaceSyncRequested(false),
+       mPausePending(false),
+       mFirstSampleTimeUs(-1LL),
+       mGeneration(0) {
+@@ -756,6 +760,37 @@ status_t MediaCodecSource::feedEncoderInputBuffers() {
+     return OK;
+ }
+ 
++// The recorder expects surface frames stamped with the monotonic clock. Some
++// camera apps copy the sensor time onto the frames they draw, and that clock
++// (boottime) also counts the time spent in suspend. The video would then start
++// that much later than the audio. Returns the offset to take off, or 0.
++static int64_t getBoottimeOffsetUs(int64_t firstTimeUs, int64_t startTimeUs) {
++    const int64_t kMinOffsetUs = 100000LL;
++    const int64_t kMarginUs = 50000LL;
++    const int64_t kMaxLatencyUs = 2000000LL;
++    const int64_t nowUs = systemTime(SYSTEM_TIME_MONOTONIC) / 1000;
++    const int64_t offsetUs = systemTime(SYSTEM_TIME_BOOTTIME) / 1000 - nowUs;
++    if (startTimeUs < 0 || offsetUs < kMinOffsetUs) {
++        return 0;
++    }
++    // A frame cannot be newer than the present, unless it uses the other clock.
++    // The start time can still be ahead: the writer adds a delay to skip the
++    // first moments of a recording, so elapsedUs may be negative here.
++    const int64_t elapsedUs = nowUs - startTimeUs;
++    const int64_t correctedUs = firstTimeUs - offsetUs;
++    if (firstTimeUs <= elapsedUs + kMarginUs) {
++        return 0;
++    }
++    if (correctedUs > elapsedUs + kMarginUs || correctedUs < elapsedUs - kMaxLatencyUs) {
++        ALOGW("surface frame time %" PRId64 " us fits no clock (elapsed %" PRId64
++                " us, boottime offset %" PRId64 " us)", firstTimeUs, elapsedUs, offsetUs);
++        return 0;
++    }
++    ALOGW("surface frames use the boottime clock, taking off %" PRId64 " us, first at %" PRId64
++            " us", offsetUs, correctedUs);
++    return offsetUs;
++}
++
+ status_t MediaCodecSource::onStart(MetaData *params) {
+     if (mStopping || mOutput.lock()->mEncoderReachedEOS) {
+         ALOGE("Failed to start while we're stopping or encoder already stopped due to EOS error");
+@@ -796,6 +831,7 @@ status_t MediaCodecSource::onStart(MetaData *params) {
+                 params->setInt64("skip-frames-before", startTimeUs);
+             }
+             mEncoder->setParameters(params);
++            mSurfaceStartTimeUs = startTimeUs;
+         }
+     } else {
+         CHECK(mPuller != NULL);
+@@ -914,6 +950,9 @@ void MediaCodecSource::onMessageReceived(const sp<AMessage> &msg) {
+                     if (mFlags & FLAG_USE_SURFACE_INPUT) {
+                         if (mFirstSampleSystemTimeUs < 0LL) {
+                             mFirstSampleSystemTimeUs = systemTime() / 1000;
++                            mSurfaceClockOffsetUs =
++                                    getBoottimeOffsetUs(timeUs, mSurfaceStartTimeUs);
++                            mSurfaceWaitForSync = mSurfaceClockOffsetUs > 0;
+                             if (mPausePending) {
+                                 mPausePending = false;
+                                 onPause(mFirstSampleSystemTimeUs);
+@@ -925,6 +964,23 @@ void MediaCodecSource::onMessageReceived(const sp<AMessage> &msg) {
+                         // GraphicBufferSource is supposed to discard samples
+                         // queued before start, and offset timeUs by start time
+                         CHECK_GE(timeUs, 0LL);
++                        if (mSurfaceClockOffsetUs > 0) {
++                            timeUs -= mSurfaceClockOffsetUs;
++                            // GraphicBufferSource could not discard the frames from before
++                            // the start time. Do it here and begin with a sync frame.
++                            if (timeUs >= 0 && (flags & MediaCodec::BUFFER_FLAG_SYNCFRAME)) {
++                                mSurfaceWaitForSync = false;
++                            }
++                            if (mSurfaceWaitForSync || timeUs < 0) {
++                                if (timeUs >= 0 && !mSurfaceSyncRequested) {
++                                    mSurfaceSyncRequested = true;
++                                    mEncoder->requestIDRFrame();
++                                }
++                                mbuf->release();
++                                mEncoder->releaseOutputBuffer(index);
++                                break;
++                            }
++                        }
+                         // TODO:
+                         // Decoding time for surface source is unavailable,
+                         // use presentation time for now. May need to move
+@@ -1110,7 +1166,8 @@ void MediaCodecSource::onMessageReceived(const sp<AMessage> &msg) {
+         // Propagate the stop time to GraphicBufferSource.
+         if (mFlags & FLAG_USE_SURFACE_INPUT) {
+             sp<AMessage> params = new AMessage;
+-            params->setInt64("stop-time-us", stopTimeUs);
++            // Same clock as the frames, see getBoottimeOffsetUs().
++            params->setInt64("stop-time-us", stopTimeUs + mSurfaceClockOffsetUs);
+             err = mEncoder->setParameters(params);
+         } else {
+             err = mPuller->setStopTimeUs(stopTimeUs);
+diff --git a/media/libstagefright/include/media/stagefright/MediaCodecSource.h b/media/libstagefright/include/media/stagefright/MediaCodecSource.h
+index 2f98af1fbc..54ade3e1fc 100644
+--- a/media/libstagefright/include/media/stagefright/MediaCodecSource.h
++++ b/media/libstagefright/include/media/stagefright/MediaCodecSource.h
+@@ -141,6 +141,10 @@ private:
+     List<int64_t> mDecodingTimeQueue; // decoding time (us) for video
+     int64_t mInputBufferTimeOffsetUs;
+     int64_t mFirstSampleSystemTimeUs;
++    int64_t mSurfaceStartTimeUs;
++    int64_t mSurfaceClockOffsetUs;
++    bool mSurfaceWaitForSync;
++    bool mSurfaceSyncRequested;
+     bool mPausePending;
+ 
+     // audio drift time
+diff --git a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+index a592dea65c..284b08b260 100644
+--- a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
++++ b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+@@ -41,6 +41,7 @@
+ #include <math.h>
+ #include <set>
+ #include <unordered_set>
++#include <unistd.h>
+ #include <vector>
+ #include <cutils/properties.h>
+ #include <utils/Log.h>
+@@ -4449,6 +4450,19 @@ static status_t deserializeAudioPolicyXmlConfig(AudioPolicyConfig &config) {
+     std::vector<const char*> fileNames;
+     status_t ret;
+ 
++    // Hydrogen One: the vendor copy of this file leaves out the earpiece. Use the corrected copy
++    // in the system image if it is there; otherwise carry on as usual.
++    static constexpr char kHydrogenOneConfig[] =
++            "/system/etc/hydrogenone/audio_policy_configuration.xml";
++    if (access(kHydrogenOneConfig, R_OK) == 0) {
++        ret = deserializeAudioPolicyFile(kHydrogenOneConfig, &config);
++        if (ret == NO_ERROR) {
++            config.setSource(kHydrogenOneConfig);
++            return ret;
++        }
++        ALOGE("%s: could not use %s, falling back", __func__, kHydrogenOneConfig);
++    }
++
+     if (property_get_bool("ro.bluetooth.a2dp_offload.supported", false)) {
+         if (property_get_bool("persist.bluetooth.bluetooth_audio_hal.disabled", false) &&
+             property_get_bool("persist.bluetooth.a2dp_offload.disabled", false)) {

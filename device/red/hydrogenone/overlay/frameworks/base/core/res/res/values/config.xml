@@ -4,4 +4,10 @@
     <string-array name="config_biometric_sensors" translatable="false">
         <item>0:2:15</item>
     </string-array>
+
+    <!-- Front RGB light, with the values RED used on Android 9 -->
+    <color name="config_defaultNotificationColor">#ff0061ff</color>
+    <integer name="config_defaultNotificationLedOn">2000</integer>
+    <integer name="config_defaultNotificationLedOff">2000</integer>
+    <bool name="config_intrusiveNotificationLed">true</bool>
 </resources>
