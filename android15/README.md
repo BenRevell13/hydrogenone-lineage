@@ -45,5 +45,8 @@ image signed with a public test key, so relocking it protects less than usual.
 - `patches/`: changes to LineageOS projects; `BASES.txt` lists the commits they were made on
 - `kernel-source/`: kernel patch
 - `apply.sh`: copies the device tree and applies the patches
-- `docs/`: [building](docs/BUILDING.md), [how it works](docs/HOW-IT-WORKS.md),
-  [missing files](docs/PROPRIETARY-FILES.md)
+- `tools/`: `prepare-stock.py` prepares RED's files, `sign-boot.py` signs the boot image
+- `docs/`: [building](docs/BUILDING.md), [missing files](docs/PROPRIETARY-FILES.md),
+  [signing keys](docs/SIGNING-KEYS.md), [installing and going back](docs/INSTALLING.md),
+  [how it works](docs/HOW-IT-WORKS.md)
+- [../docs/UNLOCKING.md](../docs/UNLOCKING.md): unlocking the bootloader

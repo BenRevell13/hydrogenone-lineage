@@ -9,7 +9,21 @@ and no files from RED, Leia, Qualcomm or Google**; see
 [docs/PROPRIETARY-FILES.md](docs/PROPRIETARY-FILES.md).
 
 **This is a development project. Flashing can erase or break your phone. Read
-[docs/WARNINGS.md](docs/WARNINGS.md) first, especially about the `ftd` partition.**
+[docs/WARNINGS.md](docs/WARNINGS.md) first, all of it.**
+
+## Start here
+
+Everything has to be built by you, from source and from files of your own phone. In this order:
+
+1. [Warnings](docs/WARNINGS.md): data loss, and what can break the phone
+2. [Unlocking the bootloader through EDL](docs/UNLOCKING.md), with the backups
+3. [Building Android 15](android15/docs/BUILDING.md), with
+   [the missing files](android15/docs/PROPRIETARY-FILES.md) and
+   [your own signing keys](android15/docs/SIGNING-KEYS.md)
+4. [Installing it, and going back](android15/docs/INSTALLING.md)
+
+Nobody has done all of this from this repository alone yet. If you are the first, please open an
+issue about what was wrong or missing.
 
 ## Two versions
 
@@ -56,9 +70,9 @@ official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
 - `device/red/hydrogenone/`: device tree
 - `patches/`: changes to LineageOS projects. `BASES.txt` lists the commits they were made on.
 - `kernel-source/`: patch, settings and scripts for the source-built kernel
-- `tools/`: scripts for editing the vendor image, the RED launcher and the IMS app
+- `tools/`: scripts for editing the vendor image, the RED launcher and the IMS app, and for checking a bootloader file
 - `apply.sh`: copies the device tree and applies the patches
-- `docs/`: building, design notes, missing files, newer Android versions
+- `docs/`: warnings, unlocking, building Android 11, design notes, missing files, newer Android versions
 
 ## Help wanted
 

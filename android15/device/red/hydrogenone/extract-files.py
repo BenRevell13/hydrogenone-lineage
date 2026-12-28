@@ -56,6 +56,7 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib/libmpbase.so': blob_fixup()
         .binary_regex_replace(rb'\0malloc\0', b'\0mallo2\0')
         .binary_regex_replace(rb'\0realloc\0', b'\0reallo2\0')
+        .patchelf_version('0_17_2')
         .add_needed('libarcsoft_malloc_shim.so'),
     # set_sched_policy moved from libcutils to libprocessgroup
     'vendor/lib64/libgps.utils.so': blob_fixup()

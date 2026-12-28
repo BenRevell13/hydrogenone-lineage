@@ -1,5 +1,7 @@
 # Building
 
+Read [WARNINGS.md](WARNINGS.md) first. How to unlock the phone: [UNLOCKING.md](UNLOCKING.md).
+
 1. Get the LineageOS 18.1 source (`repo init -u https://github.com/LineageOS/android.git -b lineage-18.1`,
    then `repo sync`). In `external/chromium-webview/prebuilt/arm64` and `arm`, run
    `git lfs pull github`. Without it, webview.apk is only a small text file.
