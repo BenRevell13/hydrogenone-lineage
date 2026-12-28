@@ -19,7 +19,7 @@ on at least one of the two phones and not always on the newest build.
 | RED camera: photo, video, panorama, 3D photo and 3D video | uses the old HAL1 camera path, brought back for RED's apps only |
 | Leia Player, RED File Manager, camera button | apps not included here |
 | Calls, texts, LTE data, VoLTE | one carrier; the H1T1000 still needs a full check |
-| Wi-Fi, Bluetooth, NFC, GPS, sensors | compass not tried |
+| Wi-Fi, Bluetooth, NFC, GPS, sensors, compass | |
 | Fingerprint | H1A1000. Our H1T1000 has a broken reader, and starts normally without it |
 
 Tested by us, but not by hand on every build: slow motion, time-lapse, RAW, burst,
@@ -33,7 +33,7 @@ HDR, Bokeh, front camera in dim light, storage encryption.
 | Cameras at startup | in 1 of 16 starts the camera service failed once and had to restart; see HOW-IT-WORKS |
 | Google certification | the phone is not Play Protect certified, so Wallet payments and some apps will not work |
 | Not ported or not tried | video calling, Wi-Fi calling, DRM video, USB-C monitor, rear connector |
-| Second SIM | shows no IMEI; not investigated |
+| Second SIM | works on the H1T1000, IMEI and all. The H1A1000 shows no IMEI for it, most likely because that unit never had a second one programmed, not a fault of this build |
 
 **Security:** the system has the Android fixes of December 2026. RED's drivers and
 firmware are from 2018-2019 and have known holes. The bootloader only accepts a boot
