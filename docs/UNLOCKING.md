@@ -41,13 +41,29 @@ afterwards.
 h4vuser.net forum reported the same idea before us. It was not tried by us on a locked H1A1000 or a
 Verizon phone. We did not write down which Verizon firmware version our file came from.
 
+### A possible alternative: RED's own Android 9 bootloader
+
+RED's Android 9 package (`H1A1000.082ho.01.00.10r.118`, see [ANDROID9.md](ANDROID9.md)) contains its own
+`abl.elf` **and** the `prog_ufs_firehose_8998_ddr.elf` programmer, so everything for the EDL write is in one
+place. That `abl.elf` is the one both of our phones run today, and it accepts fastboot; `check-abl.py` finds no
+"active code" text in it. Writing RED's exact-match file for this phone is less likely to go wrong than writing
+another model's.
+
+**This path is untested.** On our H1T1000 that `abl.elf` only ever ran *after* the phone was already unlocked,
+so we do not know whether writing it to a phone that still answers "Need active code" makes fastboot work. It
+might simply be refused, as a forum user found when restoring their phone's original bootloader. If you try it,
+use the `.118` `abl.elf` in place of the Verizon `abl.img` everywhere below, and keep every backup and every
+caution. If fastboot still refuses afterwards, you are no worse off: write your own `abl` backup back and look
+for the Verizon file instead.
+
 ## What you need
 
 - A Linux computer with `adb` and `fastboot`, and a good cable straight into a USB port
   (USB 2.0 if there is one, no hub).
 - [bkerler/edl](https://github.com/bkerler/edl). We used version 3.62.
 - `prog_ufs_firehose_8998_ddr.elf`, the signed programmer. It is part of RED's stock firmware package.
-- Only for the EDL flash: `abl.img` (or `abl.elf`) from the Verizon Hydrogen One firmware.
+- Only for the EDL flash: an `abl.img` (or `abl.elf`) that accepts fastboot. Either the Verizon Hydrogen One
+  firmware, or RED's Android 9 package for this phone (see the alternative above).
 
 The last two belong to RED and Qualcomm. We cannot share them or say where to download
 them. Files from strangers can be wrong or tampered with. The phone checks the signature, but
