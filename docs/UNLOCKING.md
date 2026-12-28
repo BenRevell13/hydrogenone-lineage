@@ -39,7 +39,8 @@ afterwards.
 
 **How far this is tested:** we did it on one H1T1000 with Android 8.1, whose active slot was B, and a user of the
 h4vuser.net forum reported the same idea before us. It was not tried by us on a locked H1A1000 or a
-Verizon phone. We did not write down which Verizon firmware version our file came from.
+Verizon phone. The Verizon file we used came from the package **`H1A1000.010ho.01.01.01r.109`** (VZW,
+July 2019); its `abl.img` is exactly 1 MiB and, like RED's own, carries no "active code" text.
 
 ### A possible alternative: RED's own Android 9 bootloader
 
@@ -62,8 +63,9 @@ for the Verizon file instead.
   (USB 2.0 if there is one, no hub).
 - [bkerler/edl](https://github.com/bkerler/edl). We used version 3.62.
 - `prog_ufs_firehose_8998_ddr.elf`, the signed programmer. It is part of RED's stock firmware package.
-- Only for the EDL flash: an `abl.img` (or `abl.elf`) that accepts fastboot. Either the Verizon Hydrogen One
-  firmware, or RED's Android 9 package for this phone (see the alternative above).
+- Only for the EDL flash: an `abl.img` (or `abl.elf`) that accepts fastboot. Either the Verizon Hydrogen
+  One firmware (we used `H1A1000.010ho.01.01.01r.109`), or RED's Android 9 package for this phone (see the
+  alternative above).
 
 The last two belong to RED and Qualcomm. We cannot share them or say where to download
 them. Files from strangers can be wrong or tampered with. The phone checks the signature, but
