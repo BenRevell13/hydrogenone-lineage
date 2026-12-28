@@ -4,6 +4,9 @@
 bootloader must be unlocked, both normally and "critical"; see
 [../../docs/UNLOCKING.md](../../docs/UNLOCKING.md).
 
+**Do not install this over Android 8.1.** It needs the firmware of RED's Android 9, which most phones never
+got. Install that first: [../../docs/ANDROID9.md](../../docs/ANDROID9.md).
+
 We install to slot B and leave RED's Android 9 in slot A. You need `boot-signed.img`, `vendor.img` and
 `system.img` from [BUILDING.md](BUILDING.md).
 
@@ -11,9 +14,9 @@ We install to slot B and leave RED's Android 9 in slot A. You need `boot-signed.
 
 - [ ] My data is copied off the phone.
 - [ ] I have the backup from UNLOCKING.md, **including `ftd`**, in two places.
-- [ ] The bootloaders of **both** slots accept fastboot. Check this first: a slot with RED's old
-      bootloader can refuse it, and then you cannot switch back. See "The other slot still has the old
-      bootloader" in UNLOCKING.md.
+- [ ] `adb shell getprop ro.build.display.id` says `H1A1000.082ho.01.00.10r.118`.
+- [ ] I installed that version with RED's package, so both slots have its bootloader. A slot with an
+      older one can refuse fastboot, and then you cannot switch back.
 - [ ] Android 9 starts from slot A. If your phone uses slot B now, test it: `fastboot --set-active=a`,
       `fastboot reboot`. If slot A does not start, you have nothing to go back to; stop.
 - [ ] The battery is at least 60 % full.

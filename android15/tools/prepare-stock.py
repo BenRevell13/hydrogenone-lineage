@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """prepare-stock.py STOCK ANDROID [EXTRA...]: fill in the files that this repository leaves out.
 
-STOCK    folder with raw copies of your phone's own system.img, vendor.img and boot.img (Android 9)
+STOCK    folder with raw copies of system.img, vendor.img and boot.img of RED's Android 9 (not 8.1)
 ANDROID  LineageOS 22.2 tree in which apply.sh has already run, with the kernel built in
          kernel/red/msm8998/out (arch/arm64/boot/Image.gz)
 EXTRA    folders or APK files with apps that are not in the stock system, such as

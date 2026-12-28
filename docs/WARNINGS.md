@@ -7,6 +7,7 @@ can promise to repair your phone. Everything you do is at your own risk. Do not 
 ## You will lose your data
 
 - **Unlocking erases the phone.** So does locking it again.
+- **Installing RED's Android 9 erases it again**, and most phones need that step first.
 - **Installing Android 15 erases it once more**, and so does going back to Android 9 or 11.
 - Changing the signing keys of a build that you made means erasing it again.
 - Copy your photos, messages, two-factor codes and app data to another device first, and open
@@ -19,8 +20,10 @@ can promise to repair your phone. Everything you do is at your own risk. Do not 
 - **A bad bootloader (ABL or XBL) can leave a phone that does not start at all.** The only way back
   is then Qualcomm's emergency mode (EDL), with a programmer file that RED's phone accepts. If your
   phone no longer enters EDL either, we know of no home repair.
-- Never write XBL. Never write the second ABL slot before the first one has proven itself. Never write a
-  file from another phone model.
+- In EDL, never write XBL, and never write ABL to a slot that is not active. Never write a file from
+  another kind of phone.
+- RED's Android 9 package replaces XBL and ABL in both slots. This is the one exception, and the riskiest
+  moment of all: check every file first and do not interrupt it. See [ANDROID9.md](ANDROID9.md).
 - Never use `erase`, a whole-disk write or a "flash everything" script in EDL. Some of RED's
   factory scripts also overwrite partitions that hold data of your own phone.
 - Do not unplug the cable or let the computer sleep while something is being written. Charge the

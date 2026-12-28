@@ -1,6 +1,7 @@
 # Building
 
 Read [WARNINGS.md](WARNINGS.md) first. How to unlock the phone: [UNLOCKING.md](UNLOCKING.md).
+The phone needs RED's Android 9; most still have 8.1: [ANDROID9.md](ANDROID9.md).
 
 1. Get the LineageOS 18.1 source (`repo init -u https://github.com/LineageOS/android.git -b lineage-18.1`,
    then `repo sync`). In `external/chromium-webview/prebuilt/arm64` and `arm`, run

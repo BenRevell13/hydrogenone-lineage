@@ -17,10 +17,12 @@ Everything has to be built by you, from source and from files of your own phone.
 
 1. [Warnings](docs/WARNINGS.md): data loss, and what can break the phone
 2. [Unlocking the bootloader through EDL](docs/UNLOCKING.md), with the backups
-3. [Building Android 15](android15/docs/BUILDING.md), with
+3. [Installing RED's Android 9](docs/ANDROID9.md). **Most phones still have Android 8.1. Android 15 and 11
+   both need 9 first**
+4. [Building Android 15](android15/docs/BUILDING.md), with
    [the missing files](android15/docs/PROPRIETARY-FILES.md) and
    [your own signing keys](android15/docs/SIGNING-KEYS.md)
-4. [Installing it, and going back](android15/docs/INSTALLING.md)
+5. [Installing it, and going back](android15/docs/INSTALLING.md)
 
 Nobody has done all of this from this repository alone yet. If you are the first, please open an
 issue about what was wrong or missing.

@@ -13,7 +13,10 @@ The bootloader of the Verizon version of the Hydrogen One does not ask for a cod
 accepts it because it is signed under the same chain. Writing it **does not unlock the phone by
 itself**. It makes fastboot work, and fastboot then unlocks the phone.
 
-**How far this is tested:** we did it on one H1T1000 whose active slot was B, and a user of the
+This works from the Android 8.1 that most phones still have. You do not need Android 9 for it; that comes
+afterwards.
+
+**How far this is tested:** we did it on one H1T1000 with Android 8.1, whose active slot was B, and a user of the
 h4vuser.net forum reported the same idea before us. It was not tried by us on a locked H1A1000 or a
 Verizon phone. We did not write down which Verizon firmware version our file came from.
 
@@ -87,8 +90,7 @@ Do not go on until this works every time.
              keymaster_a keymaster_b devinfo sec; do rd 4 $p; done
     for p in modemst1 modemst2 fsg fsc deviceinfo securefs ftd; do rd 5 $p; done
 
-You also need Android 9 itself to build Android 15, and to go back. These files are large
-(4 GB and 1 GB):
+Also keep the system that is on the phone now. It is your only copy of it. These files are large (4 GB and 1 GB):
 
     rd 0 system_b; rd 0 vendor_b
 
@@ -128,7 +130,7 @@ If it does not say "written correctly", put your own file back now, and read and
 
     $E w abl_b abl_b.img --memory=ufs --lun=4
 
-Then restart the phone. Android 9 should start as before, with your data:
+Then restart the phone. Android should start as before, with your data:
 
     $E reset
 
@@ -158,32 +160,17 @@ From now on the phone shows a warning at every start.
 ## 9. Afterwards
 
 - Make a second backup of `devinfo`, `deviceinfo`, `sec` and `abl_b`, under other names.
-- Leave the bootloader as it is. The forum user got the "active code" refusal back after restoring
-  RED's bootloader. Both of our phones run the bootloader of RED's Android 9 package
-  `H1A1000.082ho.01.00.10r.118` today and still accept fastboot; we found no "active code"
-  text in that one. We did not test whether it can unlock a locked phone.
 - Never run `fastboot flashing lock`.
+- **Do not switch slots yet.** Fastboot is part of the bootloader of the active slot. The other slot still
+  has the old bootloader, which may refuse fastboot; you then cannot switch back without EDL.
+- Do not put your old `abl_b.img` back. A forum user got the "active code" refusal back that way.
 
-### The other slot still has the old bootloader
+Installing Android 9 solves both: it puts one bootloader in both slots. In that one we found no
+"active code" text, and on our phones, unlocked before, it accepts fastboot. We did not test whether it can unlock
+a locked phone.
 
-Fastboot is part of the bootloader of the **active** slot. If you switch to the other slot, by hand or
-because the phone gave up on this one, the old bootloader runs there and may refuse fastboot again. You then
-cannot switch back with fastboot, only with EDL.
-
-First see which kind it is: `python3 /path/to/this/repository/tools/check-abl.py abl_a.img`. If it contains the "active
-code" text, that slot needs the working bootloader too. Do this only when all of these are true: the phone has
-started several times with the new bootloader, `getvar unlocked` says `yes`, you have `abl_a.img` in two
-places, and the buttons for EDL work. Then in EDL, with `abl_a` being the slot that is **not** active:
-
-    $E w abl_a "$ABL" --memory=ufs --lun=4
-    $E r abl_a abl_a-check.img --memory=ufs --lun=4
-    cmp -n "$(stat -c %s "$ABL")" abl_a-check.img "$ABL" && echo "written correctly"
-    $E reset
-
-We did not do it in this way: on both our phones the two slots got the same bootloader from RED's Android 9
-package.
-
-Next: [../android15/docs/BUILDING.md](../android15/docs/BUILDING.md).
+Next, also if you only want Android 15: **[install RED's Android 9](ANDROID9.md)**. If your phone already has
+version `.118`, go to [../android15/docs/BUILDING.md](../android15/docs/BUILDING.md).
 
 ## If something goes wrong
 
@@ -192,8 +179,8 @@ Next: [../android15/docs/BUILDING.md](../android15/docs/BUILDING.md).
 | EDL command hangs | Ctrl+C, hold Power 20 s, enter EDL again, other port, `ModemManager` stopped |
 | `No module named 'Cryptodome'` | harmless; `pip install pycryptodomex` |
 | Phone does not start after step 7 | enter EDL with the buttons, write your own `abl_b.img` back, compare, `reset` |
-| Phone starts in the other slot | the bootloader gave up on this one. `fastboot --set-active=b`. If fastboot refuses there, see "The other slot" above |
-| Android 9 keeps restarting after unlocking | in RED's recovery choose "Wipe data/factory reset" |
+| Phone starts in the other slot | the bootloader gave up on this one. `fastboot --set-active=b`. If fastboot refuses there, use EDL to write the working bootloader to that slot too, as in step 7 |
+| Android keeps restarting after unlocking | in RED's recovery choose "Wipe data/factory reset" |
 | No sign of life, no `9008` | charge it for an hour, try the buttons again with another cable. We know no other way |
 
 Asking for help? Never post your backup files, serial number or IMEI.

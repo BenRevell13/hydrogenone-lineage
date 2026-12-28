@@ -50,3 +50,4 @@ image signed with a public test key, so relocking it protects less than usual.
   [signing keys](docs/SIGNING-KEYS.md), [installing and going back](docs/INSTALLING.md),
   [how it works](docs/HOW-IT-WORKS.md)
 - [../docs/UNLOCKING.md](../docs/UNLOCKING.md): unlocking the bootloader
+- [../docs/ANDROID9.md](../docs/ANDROID9.md): from Android 8.1 to 9, which is needed first

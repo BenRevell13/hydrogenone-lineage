@@ -5,6 +5,9 @@ preparation tools on RED's untouched Android 9 images and got the same files tha
 phones use, but the source download and the full build from this repository were not repeated.
 Expect to solve a problem or two, and please open an issue about it.
 
+The phone needs RED's Android 9 before any of this is useful; most still have 8.1. See
+[../../docs/ANDROID9.md](../../docs/ANDROID9.md).
+
 You need: Linux, about 400 GB of free disk space, 32 GB of memory, and the usual LineageOS build
 packages, plus `e2fsprogs`, `apktool`, `openssl`, `git-lfs` and ImageMagick.
 
@@ -46,7 +49,7 @@ source.
 
 ## 4. Add RED's files
 
-They come from your own phone; see [PROPRIETARY-FILES.md](PROPRIETARY-FILES.md). In short, with
+They come from RED's Android 9 package; see [PROPRIETARY-FILES.md](PROPRIETARY-FILES.md). In short, with
 `system.img`, `vendor.img` and `boot.img` of Android 9 in the folder `STOCK`:
 
     "$REPO/android15/tools/prepare-stock.py" "$STOCK" "$A15" /path/to/extra/apps

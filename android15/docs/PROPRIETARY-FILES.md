@@ -5,14 +5,18 @@ phone**. `tools/prepare-stock.py` finds, checks and adapts most of them.
 
 ## 1. Android 9 images
 
-You need raw copies of RED's Android 9 `system`, `vendor` and `boot`. The EDL backup in
-[../../docs/UNLOCKING.md](../../docs/UNLOCKING.md) makes them. Put them in one folder as `system.img`,
-`vendor.img` and `boot.img` (from the same slot).
+You need raw copies of RED's Android 9 `system`, `vendor` and `boot`. **Android 8.1 files do not work**, so
+an EDL backup made before the upgrade is no use here. Take them from the package that you installed
+in [../../docs/ANDROID9.md](../../docs/ANDROID9.md):
+
+    mkdir STOCK
+    simg2img /path/to/package/system.img STOCK/system.img
+    simg2img /path/to/package/vendor.img STOCK/vendor.img
+    cp /path/to/package/boot.img STOCK/
 
 The tools are tested with RED's build **`H1A1000.082ho.01.00.10r.118`** (Settings > About phone, or
 `adb shell getprop ro.build.display.id`). They compare checksums, so another version is reported
-instead of being used. Images from a firmware package may be "sparse": convert them first with
-`simg2img`.
+instead of being used.
 
 ## 2. Apps that are not in Android 9
 
