@@ -13,6 +13,8 @@ answer. This changes nothing on it:
     fastboot getvar unlocked
     fastboot reboot
 
+If the phone refuses the last command too, hold Power until it restarts.
+
 | Answer | What to do |
 |---|---|
 | `Need active code to use fastboot` | you need the EDL flash: follow every step |
