@@ -1,0 +1,74 @@
+# How it works, and what cost us time
+
+Notes for anyone porting a newer Android to this phone or to another one with Android 9
+vendor files.
+
+## RED's old files on Android 15
+
+- **`Parcel` grew.** Libraries that build one on the stack overwrite it. `libsdm-disp-vndapis`
+  and the camera HAL use a small stand-in (`libdisplay_shim`); `libperipheral_client` was
+  rewritten.
+- **Old HIDL libraries** miss `gBnConstructorMap`: `libhidlbase_shim`.
+- **Keymaster and gatekeeper** must be RED's own services, because the bootloader loads the
+  trusted app under the name `keymaster64`.
+- **Adreno driver:** preloading it in zygote probably overwrote register x18 and crashed
+  Bluetooth (`ro.zygote.disable_gl_preload=true` stops it). `eglTerminate` closed the graphics
+  memory device of the whole process and crashed system_server, so it now returns at once.
+- **ArcSoft low-light code** reads a few bytes past its buffers, which crashes with Android's
+  newer memory allocator. `libarcsoft_malloc_shim` adds padding.
+
+## Phone
+
+- RED's radio service offers old interfaces; LineageOS's `radio@1.4-service.legacy` wraps it.
+  Texts over VoLTE needed the message format translated in both directions.
+- `ipa_fws.*` must be present, or the modem crashes once mobile data starts.
+- Incoming VoLTE calls hung until
+  `ro.telephony.block_binder_thread_on_incoming_calls=false` was set.
+- Calls are silent without `QcRilAm`, which carries audio requests between modem and sound.
+
+## Wi-Fi drops
+
+wpa_supplicant told the router that protected management frames (PMF) were possible, but not
+the driver, because the driver picks the access point itself. The router switched PMF on and the
+phone did not, and the link died after seconds. `external_wpa_supplicant_8.patch` requires PMF
+when the router has it. 2.4 GHz failures at our desk went from 3 in 6 connections to 0 in 6 on the
+H1T1000. The H1A1000 still loses a few; we do not know why.
+
+## Cameras
+
+- RED's app opens normal modes through **HAL1**, which Android 15 removed. It was ported back from
+  Android 11, for the packages in `vendor.camera.aux.packagelist` only. 3D uses HAL3.
+- RED's app also needs 41 Qualcomm additions to `Camera.Parameters`. It looks them up by name and
+  fails silently without them.
+- **All camera apps crashed after some starts** ("width must be positive"). The sensor library waits
+  only 0.5 s for a sensor, and a busy start is slower than that. The library then reports a size of
+  zero. We raised the wait to 5 s in `extract-files.py`: 3 timeouts in 15 starts before, 0 in 16
+  after. The camera service also restarts itself if it still sees a zero size; that part has never
+  been needed yet, so it is untested.
+- **3D photos taken sideways were saved rotated by 90 degrees.** RED's app copies its whole screen
+  configuration at startup just to fix the text size. Up to Android 11 the system kept only the
+  difference; now the start orientation would stick. `ContextImpl` keeps only text size and density
+  for RED's two camera packages.
+- 3D needs read access to the calibration in `ftd` and `libqti-perfd-client.so` in
+  `public.libraries.txt`; without the library, `libsymphonypower` crashes.
+- Gallery: RED's app asks MediaProvider for an unknown column, so photos were missing until it was
+  allowed.
+
+## 3D display
+
+Leia's service was written again inside the framework (`android.leia`, `LeiaLights`), as in the
+Android 11 port. The display goes back to 2D when another app gets the focus. The boot animation
+switches the 3D light on just before SurfaceFlinger starts, and stays until its sound ends.
+
+## Two models in one build
+
+`hydrogenone_model` reads the model from the `deviceinfo` partition, read only, so About phone shows
+H1A1000 or H1T1000.
+
+A **broken fingerprint reader** (our H1T1000) made system_server retry without end and restart the
+phone. Android now waits up to 20 s for the reader and then starts without it.
+
+## Reading a crash that happens before USB works
+
+Hold Power and Volume Down to get to the bootloader, start a recovery that has root access, and read
+`/sys/fs/pstore`. `fastboot reboot recovery` did not work for us; the bootloader menu did.

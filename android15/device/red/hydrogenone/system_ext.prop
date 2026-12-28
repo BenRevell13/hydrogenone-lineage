@@ -1,0 +1,70 @@
+# Audio
+af.fast_track_multiplier=1
+audio.deep_buffer.media=true
+audio.offload.min.duration.secs=0
+audio.offload.video=true
+ro.config.media_vol_steps=25
+ro.config.vc_call_vol_steps=7
+
+# Camera (RED app)
+ro.config.camera.platform.version.cloudminds=2.0
+ro.config.camera.platform.version2.cloudminds=2.0
+
+# Dalvik
+dalvik.vm.dex2oat64.enabled=true
+dalvik.vm.heapgrowthlimit=256m
+dalvik.vm.heapstartsize=8m
+dalvik.vm.heapsize=512m
+dalvik.vm.heaptargetutilization=0.75
+dalvik.vm.heapminfree=512k
+dalvik.vm.heapmaxfree=8m
+
+# Display
+debug.sf.enable_hwc_vds=1
+
+# Factory reset partition
+ro.frp.pst=/dev/block/platform/soc/1da4000.ufshc/by-name/frp
+
+# fastbootd
+ro.fastbootd.available=true
+
+# Logging
+persist.log.tag.ThermalEngine=WARNING
+persist.log.tag.WCNSS_FILTER=WARNING
+
+# OEM Unlock reporting
+ro.oem_unlock_supported=1
+
+# Radio
+ril.subscription.types=NV,RUIM
+ro.telephony.call_ring.multiple=false
+ro.telephony.default_network=10
+telephony.lteOnCdmaDevice=1
+
+# Recovery
+ro.minui.overscan_percent=5
+
+# SurfaceFlinger
+ro.surface_flinger.enable_frame_rate_override=false
+ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
+ro.surface_flinger.has_HDR_display=true
+ro.surface_flinger.max_virtual_display_dimension=4096
+ro.surface_flinger.protected_contents=true
+ro.surface_flinger.vsync_event_phase_offset_ns=2000000
+ro.surface_flinger.vsync_sf_event_phase_offset_ns=6000000
+
+# Voice assistant
+ro.opa.eligible_device=true
+
+# VoLTE / VoWifi
+persist.dbg.volte_avail_ovr=1
+# RED's IMS service reports calls on the phone app's main thread; waiting for that
+# thread there freezes the phone app at the first incoming call
+ro.telephony.block_binder_thread_on_incoming_calls=false
+persist.dbg.wfc_avail_ovr=1
+
+# Widevine
+drm.service.enabled=true
+
+# Wifi
+wifi.interface=wlan0

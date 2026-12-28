@@ -1,0 +1,12 @@
+# Reads the factory code (H1A1000 or H1T1000) and publishes it for Settings.
+type hydrogenone_model, domain;
+type hydrogenone_model_exec, exec_type, vendor_file_type, file_type;
+type deviceinfo_block_device, dev_type;
+
+init_daemon_domain(hydrogenone_model)
+
+allow hydrogenone_model block_device:dir search;
+allow hydrogenone_model deviceinfo_block_device:blk_file r_file_perms;
+
+set_prop(hydrogenone_model, vendor_hydrogenone_model_prop)
+get_prop(system_app, vendor_hydrogenone_model_prop)

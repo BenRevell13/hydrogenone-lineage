@@ -1,0 +1,2 @@
+allow installd adsprpcd_file:filesystem quotaget;
+allow installd ftd_file:filesystem quotaget;

@@ -1,0 +1,2 @@
+# android.hardware.Camera: which apps see the second lenses
+get_prop(appdomain, vendor_camera_prop)

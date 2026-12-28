@@ -1,0 +1,15 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libarcsoft_malloc_shim",
+    srcs: ["arcsoft_malloc_shim.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    compile_multilib: "32",
+    vendor: true,
+}

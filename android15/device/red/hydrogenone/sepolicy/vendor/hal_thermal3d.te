@@ -1,0 +1,13 @@
+# Switches the thermal rules for long 3D use
+type hal_thermal3d_default, domain;
+type hal_thermal3d_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_thermal3d_default)
+hwbinder_use(hal_thermal3d_default)
+get_prop(hal_thermal3d_default, hwservicemanager_prop)
+set_prop(hal_thermal3d_default, thermal3d_prop)
+add_hwservice(hal_thermal3d_default, hal_thermal3d_hwservice)
+r_dir_file(hal_thermal3d_default, sysfs_leds)
+allow hal_thermal3d_default sysfs_leds:file w_file_perms;
+
+allow system_server hal_thermal3d_hwservice:hwservice_manager find;
+binder_call(system_server, hal_thermal3d_default)

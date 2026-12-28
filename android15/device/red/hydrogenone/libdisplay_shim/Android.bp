@@ -1,0 +1,19 @@
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libdisplay_shim",
+    vendor: true,
+    srcs: ["display_shim.cpp"],
+    include_dirs: ["hardware/qcom-caf/msm8998/display/libqservice"],
+    shared_libs: [
+        "libbinder",
+        "libqservice",
+        "libutils",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="local.hydrogen.redcamera">
+        <permission name="android.permission.CHANGE_CONFIGURATION"/>
+        <permission name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"/>
+        <permission name="android.permission.WRITE_MEDIA_STORAGE"/>
+    </privapp-permissions>
+    <!-- Uses Qualcomm extensions of android.hardware.Camera.Parameters. -->
+    <hidden-api-whitelisted-app package="local.hydrogen.redcamera"/>
+</permissions>

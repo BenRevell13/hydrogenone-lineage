@@ -1,0 +1,1034 @@
+diff --git a/java/res/drawable/btn_keyboard_key_popup_action_lxx_dark.xml b/java/res/drawable/btn_keyboard_key_popup_action_lxx_dark.xml
+index 8b637f2..0e4493c 100644
+--- a/java/res/drawable/btn_keyboard_key_popup_action_lxx_dark.xml
++++ b/java/res/drawable/btn_keyboard_key_popup_action_lxx_dark.xml
+@@ -16,6 +16,6 @@
+ 
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item android:state_pressed="true"
+-          android:drawable="@drawable/btn_keyboard_key_active_pressed_lxx_dark" />
+-    <item android:drawable="@drawable/btn_keyboard_key_active_lxx_dark" />
++          android:drawable="@drawable/hydrogen_action_pressed" />
++    <item android:drawable="@drawable/hydrogen_action_normal" />
+ </selector>
+diff --git a/java/res/drawable/btn_keyboard_key_popup_lxx_dark.xml b/java/res/drawable/btn_keyboard_key_popup_lxx_dark.xml
+index dee6457..9c6fb9d 100644
+--- a/java/res/drawable/btn_keyboard_key_popup_lxx_dark.xml
++++ b/java/res/drawable/btn_keyboard_key_popup_lxx_dark.xml
+@@ -16,6 +16,6 @@
+ 
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item android:state_pressed="true"
+-          android:drawable="@drawable/btn_keyboard_key_popup_selected_lxx_dark" />
++          android:drawable="@drawable/hydrogen_popup_selected" />
+     <item android:drawable="@android:color/transparent" />
+ </selector>
+diff --git a/java/res/drawable/btn_keyboard_spacebar_lxx_dark.xml b/java/res/drawable/btn_keyboard_spacebar_lxx_dark.xml
+index e930e40..30550d7 100644
+--- a/java/res/drawable/btn_keyboard_spacebar_lxx_dark.xml
++++ b/java/res/drawable/btn_keyboard_spacebar_lxx_dark.xml
+@@ -16,6 +16,6 @@
+ 
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item android:state_pressed="true"
+-          android:drawable="@drawable/btn_keyboard_spacebar_pressed_lxx_dark" />
+-    <item android:drawable="@drawable/btn_keyboard_spacebar_normal_lxx_dark" />
++          android:drawable="@drawable/hydrogen_emoji_space_pressed" />
++    <item android:drawable="@drawable/hydrogen_emoji_space_normal" />
+ </selector>
+diff --git a/java/res/drawable/hydrogen_action_normal.xml b/java/res/drawable/hydrogen_action_normal.xml
+new file mode 100644
+index 0000000..65cff6a
+--- /dev/null
++++ b/java/res/drawable/hydrogen_action_normal.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="48dp"
++    android:height="52dp"
++    android:viewportWidth="48"
++    android:viewportHeight="52">
++    <path android:pathData="M24.0,3.5 L44.0,14.75 L44.0,37.25 L24.0,48.5 L4.0,37.25 L4.0,14.75 Z" android:fillColor="#FF2A0606" android:strokeColor="#FFFF4036" android:strokeWidth="1.7" android:strokeLineJoin="round" />
++</vector>
+diff --git a/java/res/drawable/hydrogen_action_pressed.xml b/java/res/drawable/hydrogen_action_pressed.xml
+new file mode 100644
+index 0000000..a2b5b20
+--- /dev/null
++++ b/java/res/drawable/hydrogen_action_pressed.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="48dp"
++    android:height="52dp"
++    android:viewportWidth="48"
++    android:viewportHeight="52">
++    <path android:pathData="M24.0,3.5 L44.0,14.75 L44.0,37.25 L24.0,48.5 L4.0,37.25 L4.0,14.75 Z" android:fillColor="#FF8A0E0E" android:strokeColor="#FFFF4036" android:strokeWidth="1.7" android:strokeLineJoin="round" />
++</vector>
+diff --git a/java/res/drawable/hydrogen_emoji_space_normal.xml b/java/res/drawable/hydrogen_emoji_space_normal.xml
+new file mode 100644
+index 0000000..785248a
+--- /dev/null
++++ b/java/res/drawable/hydrogen_emoji_space_normal.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="2dp" android:insetRight="2dp" android:insetTop="5dp" android:insetBottom="5dp">
++    <shape android:shape="rectangle">
++        <corners android:radius="4dp" />
++        <solid android:color="#F0141416" />
++        <stroke android:width="1dp" android:color="#FF56565C" />
++    </shape>
++</inset>
+diff --git a/java/res/drawable/hydrogen_emoji_space_pressed.xml b/java/res/drawable/hydrogen_emoji_space_pressed.xml
+new file mode 100644
+index 0000000..da29cc8
+--- /dev/null
++++ b/java/res/drawable/hydrogen_emoji_space_pressed.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="2dp" android:insetRight="2dp" android:insetTop="5dp" android:insetBottom="5dp">
++    <shape android:shape="rectangle">
++        <corners android:radius="4dp" />
++        <solid android:color="#FF6A0A0A" />
++        <stroke android:width="1dp" android:color="#FFFF4036" />
++    </shape>
++</inset>
+diff --git a/java/res/drawable/hydrogen_ic_emoji_activity_activated.xml b/java/res/drawable/hydrogen_ic_emoji_activity_activated.xml
+new file mode 100644
+index 0000000..72132c7
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_activity_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_activity_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_emoticons_activated.xml b/java/res/drawable/hydrogen_ic_emoji_emoticons_activated.xml
+new file mode 100644
+index 0000000..7e7d0c6
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_emoticons_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_emoticons_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_flag_activated.xml b/java/res/drawable/hydrogen_ic_emoji_flag_activated.xml
+new file mode 100644
+index 0000000..e83a1de
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_flag_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_flag_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_food_activated.xml b/java/res/drawable/hydrogen_ic_emoji_food_activated.xml
+new file mode 100644
+index 0000000..db1d228
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_food_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_food_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_nature_activated.xml b/java/res/drawable/hydrogen_ic_emoji_nature_activated.xml
+new file mode 100644
+index 0000000..e9272ad
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_nature_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_nature_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_objects_activated.xml b/java/res/drawable/hydrogen_ic_emoji_objects_activated.xml
+new file mode 100644
+index 0000000..bc7f64d
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_objects_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_objects_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_people_activated.xml b/java/res/drawable/hydrogen_ic_emoji_people_activated.xml
+new file mode 100644
+index 0000000..739cd1d
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_people_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_people_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_places_activated.xml b/java/res/drawable/hydrogen_ic_emoji_places_activated.xml
+new file mode 100644
+index 0000000..f357026
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_places_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_places_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_recents_activated.xml b/java/res/drawable/hydrogen_ic_emoji_recents_activated.xml
+new file mode 100644
+index 0000000..0c521b5
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_recents_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_recents_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_ic_emoji_symbols_activated.xml b/java/res/drawable/hydrogen_ic_emoji_symbols_activated.xml
+new file mode 100644
+index 0000000..26a3488
+--- /dev/null
++++ b/java/res/drawable/hydrogen_ic_emoji_symbols_activated.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/ic_emoji_symbols_activated_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_key_popup.xml b/java/res/drawable/hydrogen_key_popup.xml
+new file mode 100644
+index 0000000..d49f80f
+--- /dev/null
++++ b/java/res/drawable/hydrogen_key_popup.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="66dp"
++    android:height="74dp"
++    android:viewportWidth="66"
++    android:viewportHeight="74">
++    <path android:pathData="M33.0,5.0 L60.0,21.0 L60.0,53.0 L33.0,69.0 L6.0,53.0 L6.0,21.0 Z" android:strokeColor="#14FF4036" android:strokeWidth="9" android:strokeLineJoin="round" />
++    <path android:pathData="M33.0,5.0 L60.0,21.0 L60.0,53.0 L33.0,69.0 L6.0,53.0 L6.0,21.0 Z" android:strokeColor="#22FF4036" android:strokeWidth="6.5" android:strokeLineJoin="round" />
++    <path android:pathData="M33.0,5.0 L60.0,21.0 L60.0,53.0 L33.0,69.0 L6.0,53.0 L6.0,21.0 Z" android:strokeColor="#3AFF4036" android:strokeWidth="4" android:strokeLineJoin="round" />
++    <path android:pathData="M33.0,5.0 L60.0,21.0 L60.0,53.0 L33.0,69.0 L6.0,53.0 L6.0,21.0 Z" android:fillColor="#FF3C0606" android:strokeColor="#FFFF4036" android:strokeWidth="1.7" android:strokeLineJoin="round" />
++</vector>
+diff --git a/java/res/drawable/hydrogen_keyboard_background.xml b/java/res/drawable/hydrogen_keyboard_background.xml
+new file mode 100644
+index 0000000..f48975a
+--- /dev/null
++++ b/java/res/drawable/hydrogen_keyboard_background.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/hydrogen_keyboard_carbon"
++    android:tileMode="mirror" />
+diff --git a/java/res/drawable/hydrogen_popup_panel.xml b/java/res/drawable/hydrogen_popup_panel.xml
+new file mode 100644
+index 0000000..2cd523d
+--- /dev/null
++++ b/java/res/drawable/hydrogen_popup_panel.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="4dp" />
++    <solid android:color="#FF161618" />
++    <stroke android:width="1.5dp" android:color="#FFFF4036" />
++    <padding android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp" />
++</shape>
+diff --git a/java/res/drawable/hydrogen_popup_selected.xml b/java/res/drawable/hydrogen_popup_selected.xml
+new file mode 100644
+index 0000000..986c898
+--- /dev/null
++++ b/java/res/drawable/hydrogen_popup_selected.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <corners android:radius="4dp" />
++    <solid android:color="#FF8A0E0E" />
++</shape>
+diff --git a/java/res/drawable/hydrogen_suggest_divider.xml b/java/res/drawable/hydrogen_suggest_divider.xml
+new file mode 100644
+index 0000000..c5007dd
+--- /dev/null
++++ b/java/res/drawable/hydrogen_suggest_divider.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <size android:width="1dp" android:height="24dp" />
++    <solid android:color="#FF3A3A3E" />
++</shape>
+diff --git a/java/res/drawable/hydrogen_suggest_strip.xml b/java/res/drawable/hydrogen_suggest_strip.xml
+new file mode 100644
+index 0000000..244d5c3
+--- /dev/null
++++ b/java/res/drawable/hydrogen_suggest_strip.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
++    <item><color android:color="#FF0A0A0B" /></item>
++    <item android:height="2dp" android:gravity="top"><color android:color="#FFC70000" /></item>
++</layer-list>
+diff --git a/java/res/drawable/hydrogen_sym_delete.xml b/java/res/drawable/hydrogen_sym_delete.xml
+new file mode 100644
+index 0000000..c6f06e6
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_delete.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_delete_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_done.xml b/java/res/drawable/hydrogen_sym_done.xml
+new file mode 100644
+index 0000000..25dace4
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_done.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_done_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_go.xml b/java/res/drawable/hydrogen_sym_go.xml
+new file mode 100644
+index 0000000..d431963
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_go.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_go_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_language_switch.xml b/java/res/drawable/hydrogen_sym_language_switch.xml
+new file mode 100644
+index 0000000..fe25f43
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_language_switch.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_language_switch_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_next.xml b/java/res/drawable/hydrogen_sym_next.xml
+new file mode 100644
+index 0000000..3950880
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_next.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_next_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_previous.xml b/java/res/drawable/hydrogen_sym_previous.xml
+new file mode 100644
+index 0000000..8c3f7d0
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_previous.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_previous_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_return.xml b/java/res/drawable/hydrogen_sym_return.xml
+new file mode 100644
+index 0000000..8f6aaf5
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_return.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_return_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_search.xml b/java/res/drawable/hydrogen_sym_search.xml
+new file mode 100644
+index 0000000..33de3fc
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_search.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_search_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_send.xml b/java/res/drawable/hydrogen_sym_send.xml
+new file mode 100644
+index 0000000..05c63e5
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_send.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_send_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_settings.xml b/java/res/drawable/hydrogen_sym_settings.xml
+new file mode 100644
+index 0000000..ecba8ce
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_settings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_settings_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_shift.xml b/java/res/drawable/hydrogen_sym_shift.xml
+new file mode 100644
+index 0000000..97f612d
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_shift.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_shift_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_shift_locked.xml b/java/res/drawable/hydrogen_sym_shift_locked.xml
+new file mode 100644
+index 0000000..a72c7f8
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_shift_locked.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_shift_locked_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_smiley.xml b/java/res/drawable/hydrogen_sym_smiley.xml
+new file mode 100644
+index 0000000..814e157
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_smiley.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_smiley_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_tab.xml b/java/res/drawable/hydrogen_sym_tab.xml
+new file mode 100644
+index 0000000..5c92e65
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_tab.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_tab_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/hydrogen_sym_voice.xml b/java/res/drawable/hydrogen_sym_voice.xml
+new file mode 100644
+index 0000000..cf3dc11
+--- /dev/null
++++ b/java/res/drawable/hydrogen_sym_voice.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
++    android:src="@drawable/sym_keyboard_voice_lxx_dark"
++    android:tint="@color/hydrogen_red" />
+diff --git a/java/res/drawable/ic_emoji_activity_lxx_dark.xml b/java/res/drawable/ic_emoji_activity_lxx_dark.xml
+index b916d4f..9e078fd 100644
+--- a/java/res/drawable/ic_emoji_activity_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_activity_lxx_dark.xml
+@@ -21,13 +21,13 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_activity_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_activity_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_activity_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_activity_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_activity_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_activity_activated" />
+     <item
+         android:drawable="@drawable/ic_emoji_activity_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_emoticons_lxx_dark.xml b/java/res/drawable/ic_emoji_emoticons_lxx_dark.xml
+index a8f167a..b3e772b 100644
+--- a/java/res/drawable/ic_emoji_emoticons_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_emoticons_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_emoticons_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_emoticons_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_emoticons_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_emoticons_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_emoticons_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_emoticons_activated" />
+     <item android:drawable="@drawable/ic_emoji_emoticons_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_flag_lxx_dark.xml b/java/res/drawable/ic_emoji_flag_lxx_dark.xml
+index 8bd0fd7..50ecd43 100644
+--- a/java/res/drawable/ic_emoji_flag_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_flag_lxx_dark.xml
+@@ -21,13 +21,13 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_flag_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_flag_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_flag_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_flag_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_flag_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_flag_activated" />
+     <item
+         android:drawable="@drawable/ic_emoji_flag_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_food_lxx_dark.xml b/java/res/drawable/ic_emoji_food_lxx_dark.xml
+index 19d7d57..c5aa049 100644
+--- a/java/res/drawable/ic_emoji_food_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_food_lxx_dark.xml
+@@ -21,13 +21,13 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_food_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_food_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_food_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_food_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_food_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_food_activated" />
+     <item
+         android:drawable="@drawable/ic_emoji_food_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_nature_lxx_dark.xml b/java/res/drawable/ic_emoji_nature_lxx_dark.xml
+index 6f03e50..90e1c90 100644
+--- a/java/res/drawable/ic_emoji_nature_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_nature_lxx_dark.xml
+@@ -21,13 +21,13 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_nature_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_nature_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_nature_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_nature_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_nature_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_nature_activated" />
+     <item
+         android:drawable="@drawable/ic_emoji_nature_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_objects_lxx_dark.xml b/java/res/drawable/ic_emoji_objects_lxx_dark.xml
+index cf150f4..9d906b5 100644
+--- a/java/res/drawable/ic_emoji_objects_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_objects_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_objects_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_objects_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_objects_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_objects_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_objects_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_objects_activated" />
+     <item android:drawable="@drawable/ic_emoji_objects_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_people_lxx_dark.xml b/java/res/drawable/ic_emoji_people_lxx_dark.xml
+index f91b5c4..ca3ed2a 100644
+--- a/java/res/drawable/ic_emoji_people_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_people_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_people_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_people_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_people_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_people_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_people_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_people_activated" />
+     <item android:drawable="@drawable/ic_emoji_people_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_places_lxx_dark.xml b/java/res/drawable/ic_emoji_places_lxx_dark.xml
+index ace0364..2ad1271 100644
+--- a/java/res/drawable/ic_emoji_places_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_places_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_places_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_places_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_places_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_places_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_places_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_places_activated" />
+     <item android:drawable="@drawable/ic_emoji_places_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_recents_lxx_dark.xml b/java/res/drawable/ic_emoji_recents_lxx_dark.xml
+index 50f0e08..ba5e363 100644
+--- a/java/res/drawable/ic_emoji_recents_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_recents_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_recents_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_recents_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_recents_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_recents_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_recents_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_recents_activated" />
+     <item android:drawable="@drawable/ic_emoji_recents_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/drawable/ic_emoji_symbols_lxx_dark.xml b/java/res/drawable/ic_emoji_symbols_lxx_dark.xml
+index d2dbc22..6cba6cc 100644
+--- a/java/res/drawable/ic_emoji_symbols_lxx_dark.xml
++++ b/java/res/drawable/ic_emoji_symbols_lxx_dark.xml
+@@ -21,12 +21,12 @@
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item
+         android:state_focused="true"
+-        android:drawable="@drawable/ic_emoji_symbols_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_symbols_activated" />
+     <item
+         android:state_pressed="true"
+-        android:drawable="@drawable/ic_emoji_symbols_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_symbols_activated" />
+     <item
+         android:state_selected="true"
+-        android:drawable="@drawable/ic_emoji_symbols_activated_lxx_dark" />
++        android:drawable="@drawable/hydrogen_ic_emoji_symbols_activated" />
+     <item android:drawable="@drawable/ic_emoji_symbols_normal_lxx_dark" />
+ </selector>
+diff --git a/java/res/values/attrs.xml b/java/res/values/attrs.xml
+index c771f11..d677620 100644
+--- a/java/res/values/attrs.xml
++++ b/java/res/values/attrs.xml
+@@ -57,6 +57,8 @@
+              states: normal, pressed. -->
+         <attr name="spacebarBackground" format="reference" />
+         <attr name="spacebarIconWidthRatio" format="float" />
++        <!-- Draw key backgrounds as hexagons (RED Hydrogen style), ignoring the above -->
++        <attr name="hydrogenKeys" format="boolean" />
+         <!-- Right padding of hint letter to the edge of the key.-->
+         <attr name="keyHintLetterPadding" format="dimension" />
+         <!-- Top padding of hint letter to the edge of the key.-->
+diff --git a/java/res/values/colors.xml b/java/res/values/colors.xml
+index 03619d2..2d16ea0 100644
+--- a/java/res/values/colors.xml
++++ b/java/res/values/colors.xml
+@@ -39,22 +39,23 @@
+     <color name="emoji_tab_page_indicator_background_lxx_light">#E4E7E9</color>
+     <!-- Color resources for LXX_Dark theme.
+          10%:0x19 50%:0x80 70%:0xB3 75%:0xC0 80%:0xCC 85%:0xD9 90%:0xE6  -->
+-    <color name="key_text_color_lxx_dark">#CCFFFFFF</color>
++    <color name="key_text_color_lxx_dark">#F0F0F2</color>
+     <color name="key_functional_text_color_lxx_dark">#CCFFFFFF</color>
+     <color name="key_text_inactive_color_lxx_dark">#80FFFFFF</color>
+     <color name="key_hint_letter_color_lxx_dark">#80FFFFFF</color>
+     <color name="language_on_spacebar_text_color_lxx_dark">#B3FFFFFF</color>
+-    <color name="highlight_color_lxx_dark">#80CBC4</color>
+-    <color name="auto_correct_color_lxx_dark">#FFFFFF</color>
++    <color name="highlight_color_lxx_dark">#FF4036</color>
++    <color name="auto_correct_color_lxx_dark">#FF4036</color>
+     <color name="typed_word_color_lxx_dark">#D9FFFFFF</color>
+-    <color name="suggested_word_color_lxx_dark">#B3FFFFFF</color>
+-    <color name="gesture_trail_color_lxx_dark">#80CBC4</color>
+-    <color name="sliding_key_input_preview_color_lxx_dark">#B380CBC4</color>
+-    <color name="key_background_lxx_dark">#263238</color>
+-    <color name="key_background_pressed_lxx_dark">#19FFFFFF</color>
+-    <color name="suggested_word_background_selected_lxx_dark">#19FFFFFF</color>
+-    <color name="gesture_floating_preview_color_lxx_dark">#E621272B</color>
+-    <color name="emoji_tab_page_indicator_background_lxx_dark">#21272B</color>
++    <color name="suggested_word_color_lxx_dark">#AAAAAF</color>
++    <color name="gesture_trail_color_lxx_dark">#FF4036</color>
++    <color name="sliding_key_input_preview_color_lxx_dark">#B3FF4036</color>
++    <color name="key_background_lxx_dark">#00000000</color>
++    <color name="key_background_pressed_lxx_dark">#806A0A0A</color>
++    <color name="suggested_word_background_selected_lxx_dark">#806A0A0A</color>
++    <color name="gesture_floating_preview_color_lxx_dark">#F0161618</color>
++    <color name="emoji_tab_page_indicator_background_lxx_dark">#161618</color>
++    <color name="hydrogen_red">#FF4036</color>
+     <!-- Color resources for setup wizard and tutorial -->
+     <color name="setup_background">#FFEBEBEB</color>
+     <color name="setup_text_dark">#FF707070</color>
+diff --git a/java/res/values/keyboard-icons-lxx-dark.xml b/java/res/values/keyboard-icons-lxx-dark.xml
+index 2e2fd0a..a4a98f7 100644
+--- a/java/res/values/keyboard-icons-lxx-dark.xml
++++ b/java/res/values/keyboard-icons-lxx-dark.xml
+@@ -21,26 +21,26 @@
+ <resources xmlns:android="http://schemas.android.com/apk/res/android">
+     <style name="KeyboardIcons.LXX_Dark">
+         <!-- Keyboard icons -->
+-        <item name="iconShiftKey">@drawable/sym_keyboard_shift_lxx_dark</item>
+-        <item name="iconDeleteKey">@drawable/sym_keyboard_delete_lxx_dark</item>
+-        <item name="iconSettingsKey">@drawable/sym_keyboard_settings_lxx_dark</item>
++        <item name="iconShiftKey">@drawable/hydrogen_sym_shift</item>
++        <item name="iconDeleteKey">@drawable/hydrogen_sym_delete</item>
++        <item name="iconSettingsKey">@drawable/hydrogen_sym_settings</item>
+         <item name="iconSpaceKey">@null</item>
+-        <item name="iconEnterKey">@drawable/sym_keyboard_return_lxx_dark</item>
+-        <item name="iconGoKey">@drawable/sym_keyboard_go_lxx_dark</item>
+-        <item name="iconSearchKey">@drawable/sym_keyboard_search_lxx_dark</item>
+-        <item name="iconSendKey">@drawable/sym_keyboard_send_lxx_dark</item>
+-        <item name="iconNextKey">@drawable/sym_keyboard_next_lxx_dark</item>
+-        <item name="iconDoneKey">@drawable/sym_keyboard_done_lxx_dark</item>
+-        <item name="iconPreviousKey">@drawable/sym_keyboard_previous_lxx_dark</item>
+-        <item name="iconTabKey">@drawable/sym_keyboard_tab_lxx_dark</item>
+-        <item name="iconShortcutKey">@drawable/sym_keyboard_voice_lxx_dark</item>
++        <item name="iconEnterKey">@drawable/hydrogen_sym_return</item>
++        <item name="iconGoKey">@drawable/hydrogen_sym_go</item>
++        <item name="iconSearchKey">@drawable/hydrogen_sym_search</item>
++        <item name="iconSendKey">@drawable/hydrogen_sym_send</item>
++        <item name="iconNextKey">@drawable/hydrogen_sym_next</item>
++        <item name="iconDoneKey">@drawable/hydrogen_sym_done</item>
++        <item name="iconPreviousKey">@drawable/hydrogen_sym_previous</item>
++        <item name="iconTabKey">@drawable/hydrogen_sym_tab</item>
++        <item name="iconShortcutKey">@drawable/hydrogen_sym_voice</item>
+         <item name="iconSpaceKeyForNumberLayout">@drawable/sym_keyboard_space_lxx_dark</item>
+-        <item name="iconShiftKeyShifted">@drawable/sym_keyboard_shift_locked_lxx_dark</item>
++        <item name="iconShiftKeyShifted">@drawable/hydrogen_sym_shift_locked</item>
+         <item name="iconShortcutKeyDisabled">@drawable/sym_keyboard_voice_off_lxx_dark</item>
+-        <item name="iconLanguageSwitchKey">@drawable/sym_keyboard_language_switch_lxx_dark</item>
++        <item name="iconLanguageSwitchKey">@drawable/hydrogen_sym_language_switch</item>
+         <item name="iconZwnjKey">@drawable/sym_keyboard_zwnj_lxx_dark</item>
+         <item name="iconZwjKey">@drawable/sym_keyboard_zwj_lxx_dark</item>
+-        <item name="iconEmojiActionKey">@drawable/sym_keyboard_smiley_lxx_dark</item>
+-        <item name="iconEmojiNormalKey">@drawable/sym_keyboard_smiley_lxx_dark</item>
++        <item name="iconEmojiActionKey">@drawable/hydrogen_sym_smiley</item>
++        <item name="iconEmojiNormalKey">@drawable/hydrogen_sym_smiley</item>
+     </style>
+ </resources>
+diff --git a/java/res/values/themes-lxx-dark.xml b/java/res/values/themes-lxx-dark.xml
+index ae8dd1d..9eb0a9e 100644
+--- a/java/res/values/themes-lxx-dark.xml
++++ b/java/res/values/themes-lxx-dark.xml
+@@ -37,19 +37,29 @@
+     >
+         <!-- This should be aligned with KeyboardTheme.THEME_ID_* -->
+         <item name="themeId">LXXDark</item>
++        <!-- Hexagons nearly touch; the touch areas of the keys already include the gaps. -->
++        <item name="horizontalGap">0.4%p</item>
++        <item name="verticalGap">1.2%p</item>
+     </style>
+     <style
+         name="KeyboardView.LXX_Dark"
+         parent="KeyboardView.LXX"
+     >
+-        <item name="android:background">@drawable/keyboard_background_lxx_dark</item>
++        <item name="android:background">@drawable/hydrogen_keyboard_background</item>
+         <item name="keyBackground">@drawable/btn_keyboard_key_lxx_dark</item>
+         <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_lxx_dark</item>
+         <item name="spacebarBackground">@drawable/btn_keyboard_spacebar_lxx_dark</item>
+         <item name="keyTextColor">@color/key_text_color_lxx_dark</item>
+         <item name="keyTextInactivatedColor">@color/key_text_inactive_color_lxx_dark</item>
+-        <item name="functionalTextColor">@color/key_functional_text_color_lxx_dark</item>
+-        <item name="keyHintLetterColor">@color/key_hint_letter_color_lxx_dark</item>
++        <item name="functionalTextColor">@color/hydrogen_red</item>
++        <item name="keyHintLetterColor">@color/hydrogen_red</item>
++        <item name="keyLetterSize">43%</item>
++        <item name="keyLabelSize">27%</item>
++        <item name="keyLargeLetterRatio">60%</item>
++        <item name="keyHintLetterRatio">17%</item>
++        <item name="keyHintLabelRatio">22%</item>
++        <item name="keyHintLetterPadding">0dp</item>
++        <item name="keyHintLetterPaddingVertical">0dp</item>
+         <item name="keyHintLabelColor">@color/key_text_inactive_color_lxx_dark</item>
+         <item name="keyShiftedLetterHintInactivatedColor">@color/key_text_inactive_color_lxx_dark</item>
+         <item name="keyShiftedLetterHintActivatedColor">@color/key_text_color_lxx_dark</item>
+@@ -59,10 +69,12 @@
+         name="MainKeyboardView.LXX_Dark"
+         parent="KeyboardView.LXX_Dark"
+     >
++        <item name="hydrogenKeys">true</item>
+         <item name="moreKeysKeyboardForActionLayout">@layout/more_keys_keyboard_for_action_lxx</item>
+-        <item name="keyPreviewBackground">@drawable/keyboard_key_feedback_lxx_dark</item>
+-        <item name="keyPreviewHeight">@dimen/config_key_preview_height_lxx</item>
+-        <item name="keyPreviewOffset">@dimen/config_key_preview_offset_lxx</item>
++        <item name="keyPreviewBackground">@drawable/hydrogen_key_popup</item>
++        <item name="keyPreviewHeight">74dp</item>
++        <item name="keyPreviewTextRatio">68%</item>
++        <item name="keyPreviewOffset">10dp</item>
+         <item name="keyPreviewShowUpAnimator">@anim/key_preview_show_up_lxx</item>
+         <item name="keyPreviewDismissAnimator">@anim/key_preview_dismiss_lxx</item>
+         <item name="gestureFloatingPreviewTextColor">@color/auto_correct_color_lxx_dark</item>
+@@ -81,6 +93,7 @@
+         name="EmojiPalettesView.LXX_Dark"
+         parent="MainKeyboardView.LXX_Dark"
+     >
++        <item name="hydrogenKeys">false</item>
+         <item name="categoryIndicatorEnabled">false</item>
+         <item name="categoryPageIndicatorColor">@color/highlight_color_lxx_dark</item>
+         <item name="categoryPageIndicatorBackground">@color/emoji_tab_page_indicator_background_lxx_dark</item>
+@@ -109,13 +122,14 @@
+         <item name="keyboardTopPadding">0%p</item>
+         <item name="keyboardBottomPadding">0%p</item>
+         <item name="horizontalGap">0%p</item>
++        <item name="verticalGap">@fraction/config_key_vertical_gap_holo</item>
+         <item name="touchPositionCorrectionData">@null</item>
+     </style>
+     <style
+         name="MoreKeysKeyboardView.LXX_Dark"
+         parent="KeyboardView.LXX_Dark"
+     >
+-        <item name="android:background">@drawable/keyboard_popup_panel_background_lxx_dark</item>
++        <item name="android:background">@drawable/hydrogen_popup_panel</item>
+         <item name="keyBackground">@drawable/btn_keyboard_key_popup_lxx_dark</item>
+         <item name="divider">@drawable/more_keys_divider</item>
+         <item name="keyTypeface">normal</item>
+@@ -138,8 +152,8 @@
+         <item name="centerSuggestionPercentile">@fraction/config_center_suggestion_percentile</item>
+         <item name="maxMoreSuggestionsRow">@integer/config_max_more_suggestions_row</item>
+         <item name="minMoreSuggestionsWidth">@fraction/config_min_more_suggestions_width</item>
+-        <item name="android:background">@drawable/keyboard_suggest_strip_lxx_dark</item>
+-        <item name="android:src">@drawable/suggestions_strip_divider_lxx_dark</item>
++        <item name="android:background">@drawable/hydrogen_suggest_strip</item>
++        <item name="android:src">@drawable/hydrogen_suggest_divider</item>
+         <item name="suggestionStripOptions">autoCorrectBold|validTypedWordBold</item>
+         <item name="colorValidTypedWord">@color/typed_word_color_lxx_dark</item>
+         <item name="colorTypedWord">@color/typed_word_color_lxx_dark</item>
+diff --git a/java/src/com/android/inputmethod/keyboard/HydrogenKeyDrawable.java b/java/src/com/android/inputmethod/keyboard/HydrogenKeyDrawable.java
+new file mode 100644
+index 0000000..f7cad9b
+--- /dev/null
++++ b/java/src/com/android/inputmethod/keyboard/HydrogenKeyDrawable.java
+@@ -0,0 +1,148 @@
++/*
++ * Key background in RED's Hydrogen style: a dark hexagon with a thin outline that
++ * glows red while pressed. Drawn in code so that it fits keys of any size.
++ */
++
++package com.android.inputmethod.keyboard;
++
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.drawable.Drawable;
++
++final class HydrogenKeyDrawable extends Drawable {
++    static final int TYPE_NORMAL = 0;
++    static final int TYPE_FUNCTIONAL = 1;
++    static final int TYPE_SPACEBAR = 2;
++
++    private static final int FILL = 0xF0141416;
++    private static final int FILL_GLOW = 0xFF2A0606;
++    private static final int FILL_PRESSED = 0xFF6A0A0A;
++    private static final int LINE = 0xFF56565C;
++    private static final int LINE_FUNCTIONAL = 0xFF961E1A;
++    private static final int LINE_GLOW = 0xFFFF4036;
++    private static final int[] GLOW_ALPHA = { 0x14, 0x22, 0x3A };
++
++    /** Width of a regular hexagon standing on its point, relative to its height. */
++    private static final float REGULAR_RATIO = 0.9f;
++    /** Keys wider than this, relative to their height, get a stretched hexagon. */
++    private static final float STRETCH_RATIO = 1.5f;
++
++    private final int mType;
++    private final float mDensity;
++    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path mPath = new Path();
++    private boolean mStretch;
++    private boolean mEmpty;
++    private boolean mPressed;
++    private boolean mSticky;
++    private boolean mGlow;
++
++    HydrogenKeyDrawable(final int type, final float density) {
++        mType = type;
++        mDensity = density;
++        mPaint.setStrokeJoin(Paint.Join.ROUND);
++    }
++
++    /** Use the full key width, e.g. for keys with a longer text such as "Search". */
++    void setStretch(final boolean stretch) {
++        mStretch = stretch;
++    }
++
++    @Override
++    public boolean isStateful() {
++        return true;
++    }
++
++    @Override
++    protected boolean onStateChange(final int[] state) {
++        boolean empty = false, pressed = false, sticky = false, glow = false;
++        for (final int attr : state) {
++            if (attr == android.R.attr.state_empty) empty = true;
++            if (attr == android.R.attr.state_pressed) pressed = true;
++            if (attr == android.R.attr.state_checkable) sticky = true;
++            if (attr == android.R.attr.state_checked || attr == android.R.attr.state_active) {
++                glow = true;
++            }
++        }
++        mEmpty = empty;
++        mPressed = pressed;
++        mSticky = sticky;
++        mGlow = glow || pressed;
++        return true;
++    }
++
++    @Override
++    public void draw(final Canvas canvas) {
++        if (mEmpty && !mPressed) {
++            return;
++        }
++        final Rect bounds = getBounds();
++        final float inset = mDensity;
++        final float height = bounds.height() - 2 * inset;
++        final float width = bounds.width() - 2 * inset;
++        if (height <= 0 || width <= 0) {
++            return;
++        }
++        buildPath(bounds.exactCenterX(), bounds.exactCenterY(), width, height);
++
++        if (mGlow) {
++            mPaint.setStyle(Paint.Style.STROKE);
++            for (int i = 0; i < GLOW_ALPHA.length; i++) {
++                mPaint.setColor((LINE_GLOW & 0x00FFFFFF) | (GLOW_ALPHA[i] << 24));
++                mPaint.setStrokeWidth(mDensity * (9 - 2.5f * i));
++                canvas.drawPath(mPath, mPaint);
++            }
++        }
++        mPaint.setStyle(Paint.Style.FILL);
++        mPaint.setColor(mPressed ? FILL_PRESSED : mGlow ? FILL_GLOW : FILL);
++        canvas.drawPath(mPath, mPaint);
++        mPaint.setStyle(Paint.Style.STROKE);
++        mPaint.setStrokeWidth(mDensity * (mGlow ? 1.5f : 1.1f));
++        mPaint.setColor(mGlow ? LINE_GLOW
++                : (mSticky || mType == TYPE_FUNCTIONAL) ? LINE_FUNCTIONAL : LINE);
++        canvas.drawPath(mPath, mPaint);
++    }
++
++    private void buildPath(final float cx, final float cy, final float width, final float height) {
++        mPath.rewind();
++        if (mType == TYPE_SPACEBAR || mStretch || width > height * STRETCH_RATIO) {
++            // Lying hexagon with points at the left and right.
++            final float ry = height * (mType == TYPE_SPACEBAR ? 0.36f : 0.46f);
++            final float rx = width / 2;
++            final float tip = Math.min(ry * 0.75f, rx);
++            mPath.moveTo(cx - rx, cy);
++            mPath.lineTo(cx - rx + tip, cy - ry);
++            mPath.lineTo(cx + rx - tip, cy - ry);
++            mPath.lineTo(cx + rx, cy);
++            mPath.lineTo(cx + rx - tip, cy + ry);
++            mPath.lineTo(cx - rx + tip, cy + ry);
++        } else {
++            final float ry = height / 2;
++            final float rx = Math.min(width / 2, ry * REGULAR_RATIO);
++            mPath.moveTo(cx, cy - ry);
++            mPath.lineTo(cx + rx, cy - ry / 2);
++            mPath.lineTo(cx + rx, cy + ry / 2);
++            mPath.lineTo(cx, cy + ry);
++            mPath.lineTo(cx - rx, cy + ry / 2);
++            mPath.lineTo(cx - rx, cy - ry / 2);
++        }
++        mPath.close();
++    }
++
++    @Override
++    public void setAlpha(final int alpha) {
++    }
++
++    @Override
++    public void setColorFilter(final ColorFilter colorFilter) {
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSLUCENT;
++    }
++}
+diff --git a/java/src/com/android/inputmethod/keyboard/KeyboardTheme.java b/java/src/com/android/inputmethod/keyboard/KeyboardTheme.java
+index fbfb108..56c8921 100644
+--- a/java/src/com/android/inputmethod/keyboard/KeyboardTheme.java
++++ b/java/src/com/android/inputmethod/keyboard/KeyboardTheme.java
+@@ -112,6 +112,12 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
+     /* package private for testing */
+     static KeyboardTheme getDefaultKeyboardTheme(final SharedPreferences prefs,
+             final int sdkVersion, final KeyboardTheme[] availableThemeArray) {
++        // RED Hydrogen look: follow the system's dark theme; the hexagon keys are the dark theme
++        final KeyboardTheme autoDark =
++                searchKeyboardThemeById(DEFAULT_THEME_ID, availableThemeArray);
++        if (autoDark != null) {
++            return autoDark;
++        }
+         // TODO: This search algorithm isn't optimal if there are many themes.
+         for (final KeyboardTheme theme : availableThemeArray) {
+             if (sdkVersion >= theme.mMinApiVersion) {
+diff --git a/java/src/com/android/inputmethod/keyboard/KeyboardView.java b/java/src/com/android/inputmethod/keyboard/KeyboardView.java
+index 89e3a49..99f8e8f 100644
+--- a/java/src/com/android/inputmethod/keyboard/KeyboardView.java
++++ b/java/src/com/android/inputmethod/keyboard/KeyboardView.java
+@@ -92,6 +92,8 @@ public class KeyboardView extends View {
+     private final float mKeyShiftedLetterHintPadding;
+     private final float mKeyTextShadowRadius;
+     private final float mVerticalCorrection;
++    /** True for the dark (RED Hydrogen) theme, whose keys are hexagons drawn in code. */
++    private final boolean mHydrogenKeys;
+     private final Drawable mKeyBackground;
+     private final Drawable mFunctionalKeyBackground;
+     private final Drawable mSpacebarBackground;
+@@ -134,14 +136,21 @@ public class KeyboardView extends View {
+ 
+         final TypedArray keyboardViewAttr = context.obtainStyledAttributes(attrs,
+                 R.styleable.KeyboardView, defStyle, R.style.KeyboardView);
+-        mKeyBackground = keyboardViewAttr.getDrawable(R.styleable.KeyboardView_keyBackground);
++        mHydrogenKeys = keyboardViewAttr.getBoolean(
++                R.styleable.KeyboardView_hydrogenKeys, false);
++        final float density = context.getResources().getDisplayMetrics().density;
++        mKeyBackground = mHydrogenKeys
++                ? new HydrogenKeyDrawable(HydrogenKeyDrawable.TYPE_NORMAL, density)
++                : keyboardViewAttr.getDrawable(R.styleable.KeyboardView_keyBackground);
+         mKeyBackground.getPadding(mKeyBackgroundPadding);
+-        final Drawable functionalKeyBackground = keyboardViewAttr.getDrawable(
+-                R.styleable.KeyboardView_functionalKeyBackground);
++        final Drawable functionalKeyBackground = mHydrogenKeys
++                ? new HydrogenKeyDrawable(HydrogenKeyDrawable.TYPE_FUNCTIONAL, density)
++                : keyboardViewAttr.getDrawable(R.styleable.KeyboardView_functionalKeyBackground);
+         mFunctionalKeyBackground = (functionalKeyBackground != null) ? functionalKeyBackground
+                 : mKeyBackground;
+-        final Drawable spacebarBackground = keyboardViewAttr.getDrawable(
+-                R.styleable.KeyboardView_spacebarBackground);
++        final Drawable spacebarBackground = mHydrogenKeys
++                ? new HydrogenKeyDrawable(HydrogenKeyDrawable.TYPE_SPACEBAR, density)
++                : keyboardViewAttr.getDrawable(R.styleable.KeyboardView_spacebarBackground);
+         mSpacebarBackground = (spacebarBackground != null) ? spacebarBackground : mKeyBackground;
+         mSpacebarIconWidthRatio = keyboardViewAttr.getFloat(
+                 R.styleable.KeyboardView_spacebarIconWidthRatio, 1.0f);
+@@ -357,7 +366,13 @@ public class KeyboardView extends View {
+         final int keyWidth = key.getDrawWidth();
+         final int keyHeight = key.getHeight();
+         final int bgWidth, bgHeight, bgX, bgY;
+-        if (key.needsToKeepBackgroundAspectRatio(mDefaultKeyLabelFlags)
++        if (background instanceof HydrogenKeyDrawable) {
++            ((HydrogenKeyDrawable) background).setStretch(key.hasCustomActionLabel());
++            bgWidth = keyWidth;
++            bgHeight = keyHeight;
++            bgX = 0;
++            bgY = 0;
++        } else if (key.needsToKeepBackgroundAspectRatio(mDefaultKeyLabelFlags)
+                 // HACK: To disable expanding normal/functional key background.
+                 && !key.hasCustomActionLabel()) {
+             bgWidth = background.getIntrinsicWidth();

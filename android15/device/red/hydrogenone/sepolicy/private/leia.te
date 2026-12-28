@@ -1,0 +1,2 @@
+# Lightfield (3D) backlight service, used by 3D apps through RED's shared library
+type leia_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;

@@ -1,0 +1,549 @@
+diff --git a/res/drawable/hydrogen_hex_icon.xml b/res/drawable/hydrogen_hex_icon.xml
+new file mode 100644
+index 0000000..5936c24
+--- /dev/null
++++ b/res/drawable/hydrogen_hex_icon.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rounded hexagon, same shape as the icons in RED's stock power menu. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="40dp"
++    android:height="40dp"
++    android:viewportWidth="112"
++    android:viewportHeight="112">
++    <group android:translateX="6" android:translateY="1">
++        <path
++            android:pathData="M44.5,2.2 Q50,-1 55.5,2.2 L94.5,25 Q100,28.2 100,34.5 L100,76 Q100,82.3 94.5,85.5 L55.5,108.3 Q50,111.5 44.5,108.3 L5.5,85.5 Q0,82.3 0,76 L0,34.5 Q0,28.2 5.5,25 Z">
++            <aapt:attr name="android:fillColor">
++                <gradient android:type="linear" android:startX="50" android:startY="0"
++                    android:endX="50" android:endY="110" android:startColor="#FF3A3A3C" android:endColor="#FF1E1E20" />
++            </aapt:attr>
++        </path>
++    </group>
++</vector>
+diff --git a/res/drawable/hydrogen_lens.xml b/res/drawable/hydrogen_lens.xml
+new file mode 100644
+index 0000000..ca01fba
+--- /dev/null
++++ b/res/drawable/hydrogen_lens.xml
+@@ -0,0 +1,22 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
++    android:width="40dp" android:height="40dp" android:viewportWidth="40" android:viewportHeight="40">
++    <path android:pathData="M20,0 A20,20 0 1 1 19.99,0 Z">
++        <aapt:attr name="android:fillColor">
++            <gradient android:type="radial" android:centerX="20" android:centerY="20" android:gradientRadius="20">
++                <item android:offset="0.5" android:color="#99E60000" />
++                <item android:offset="1" android:color="#00E60000" />
++            </gradient>
++        </aapt:attr>
++    </path>
++    <path android:pathData="M20,7 A13,13 0 1 1 19.99,7 Z">
++        <aapt:attr name="android:fillColor">
++            <gradient android:type="radial" android:centerX="17" android:centerY="14.8" android:gradientRadius="19">
++                <item android:offset="0" android:color="#FFFFB0A8" />
++                <item android:offset="0.16" android:color="#FFFF2A1C" />
++                <item android:offset="0.48" android:color="#FFC70000" />
++                <item android:offset="1" android:color="#FF4A0000" />
++            </gradient>
++        </aapt:attr>
++    </path>
++</vector>
+diff --git a/res/layout/homepage_preference.xml b/res/layout/homepage_preference.xml
+index 38cb491..fa1eb60 100644
+--- a/res/layout/homepage_preference.xml
++++ b/res/layout/homepage_preference.xml
+@@ -40,8 +40,8 @@
+ 
+         <androidx.preference.internal.PreferenceImageView
+             android:id="@android:id/icon"
+-            android:layout_width="24dp"
+-            android:layout_height="24dp"
++            android:layout_width="40dp"
++            android:layout_height="40dp"
+             app:maxWidth="48dp"
+             app:maxHeight="48dp"/>
+ 
+diff --git a/res/layout/settings_homepage_app_bar_regular_phone_layout.xml b/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
+index f817dd4..39e15f4 100644
+--- a/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
++++ b/res/layout/settings_homepage_app_bar_regular_phone_layout.xml
+@@ -22,21 +22,41 @@
+     android:background="?android:attr/colorBackground"
+     android:orientation="vertical">
+ 
+-    <ImageView
+-        android:id="@+id/account_avatar"
+-        android:layout_width="@dimen/avatar_length"
+-        android:layout_height="@dimen/avatar_length"
+-        android:layout_marginTop="@dimen/avatar_margin_top"
+-        android:layout_marginEnd="@dimen/avatar_margin_end"
+-        android:layout_gravity="end"
+-        android:visibility="invisible"
+-        android:accessibilityTraversalAfter="@id/homepage_title"
+-        android:contentDescription="@string/search_bar_account_avatar_content_description"/>
+-
+-    <TextView
+-        android:id="@+id/homepage_title"
+-        android:text="@string/settings_label"
+-        style="@style/HomepageTitleText"/>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="@dimen/hydrogen_header_title_height"
++        android:gravity="center_vertical"
++        android:paddingStart="20dp"
++        android:paddingTop="10dp"
++        android:paddingEnd="12dp">
++
++        <TextView
++            android:id="@+id/homepage_title"
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:accessibilityHeading="true"
++            android:fontFamily="sans-serif-light"
++            android:text="@string/settings_label"
++            android:textColor="@android:color/white"
++            android:textSize="27sp"/>
++
++        <ImageView
++            android:id="@+id/account_avatar"
++            android:layout_width="@dimen/avatar_length"
++            android:layout_height="@dimen/avatar_length"
++            android:layout_marginEnd="@dimen/avatar_margin_end"
++            android:visibility="gone"
++            android:accessibilityTraversalAfter="@id/homepage_title"
++            android:contentDescription="@string/search_bar_account_avatar_content_description"/>
++
++        <ImageView
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:importantForAccessibility="no"
++            android:src="@drawable/hydrogen_lens"/>
++    </LinearLayout>
++
+ 
+     <FrameLayout
+         android:id="@+id/suggestion_content"
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 69f17f6..25d6838 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -19,7 +19,7 @@
+     <color name="homepage_accessibility_background">#783BE5</color>
+     <color name="homepage_support_background">#3F5FBD</color>
+     <color name="contextual_card_background">@*android:color/material_grey_900</color>
+-    <color name="search_bar_background">?androidprv:attr/materialColorSurfaceBright</color>
++    <color name="search_bar_background">#FF111113</color>
+     <color name="notification_importance_button_unselected">#5F6368</color>
+ 
+     <!-- Palette list preference colors. -->
+diff --git a/res/values-night/themes.xml b/res/values-night/themes.xml
+index 141badb..ef82f66 100644
+--- a/res/values-night/themes.xml
++++ b/res/values-night/themes.xml
+@@ -20,7 +20,7 @@
+     <style name="Theme.Settings.Home" parent="Theme.Settings.HomeBase">
+         <item name="colorPrimary">@*android:color/primary_device_default_settings</item>
+         <item name="colorPrimaryDark">@*android:color/primary_dark_device_default_settings</item>
+-        <item name="android:colorBackground">@android:color/system_surface_container_dark</item>
++        <item name="android:colorBackground">@android:color/black</item>
+         <!-- Homepage should follow device default design, the values is same as device default theme.-->
+         <item name="android:navigationBarColor">@android:color/black</item>
+         <item name="android:statusBarColor">?attr/colorPrimaryDark</item>
+diff --git a/res/values/dimens.xml b/res/values/dimens.xml
+index d202f85..f8e67f0 100755
+--- a/res/values/dimens.xml
++++ b/res/values/dimens.xml
+@@ -100,8 +100,8 @@
+     <dimen name="homepage_title_margin_horizontal">24dp</dimen>
+     <dimen name="homepage_padding_horizontal_two_pane">24dp</dimen>
+     <dimen name="homepage_preference_corner_radius">28dp</dimen>
+-    <dimen name="homepage_preference_min_height">88sp</dimen>
+-    <dimen name="homepage_preference_icon_padding_start">32dp</dimen>
++    <dimen name="homepage_preference_min_height">72sp</dimen>
++    <dimen name="homepage_preference_icon_padding_start">20dp</dimen>
+     <dimen name="homepage_preference_icon_padding_start_two_pane">8dp</dimen>
+     <dimen name="homepage_preference_text_padding_start">16dp</dimen>
+     <dimen name="homepage_preference_text_padding_start_two_pane">24dp</dimen>
+diff --git a/res/values/hydrogen.xml b/res/values/hydrogen.xml
+new file mode 100644
+index 0000000..3c58e0f
+--- /dev/null
++++ b/res/values/hydrogen.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- RED Hydrogen One look -->
++<resources>
++    <dimen name="hydrogen_header_title_height">54dp</dimen>
++    <string name="hydrogen_source_date_title" translatable="false">Android security fixes</string>
++    <string name="hydrogen_source_date_summary" translatable="false">LineageOS 22.2 source as of %1$s</string>
++</resources>
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index 5bcb805..7f59743 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -456,7 +456,10 @@
+ 
+     <style name="SearchBarStyle">
+         <item name="android:theme">@style/Theme.MaterialComponents.DayNight</item>
+-        <item name="cardCornerRadius">@dimen/search_bar_corner_radius</item>
++        <item name="cardCornerRadius">4dp</item>
++        <item name="cardBackgroundColor">#FF111113</item>
++        <item name="strokeColor">#3C3C40</item>
++        <item name="strokeWidth">1dp</item>
+         <item name="cardElevation">0dp</item>
+     </style>
+ 
+diff --git a/res/xml/firmware_version.xml b/res/xml/firmware_version.xml
+index 4eb25fd..b8844b4 100644
+--- a/res/xml/firmware_version.xml
++++ b/res/xml/firmware_version.xml
+@@ -45,6 +45,14 @@
+         settings:enableCopying="true"
+         settings:controller="com.android.settings.deviceinfo.firmwareversion.SecurityPatchLevelPreferenceController"/>
+ 
++    <!-- Date of the LineageOS source in this build -->
++    <Preference
++        android:key="hydrogen_source_date"
++        android:title="@string/hydrogen_source_date_title"
++        android:selectable="false"
++        settings:enableCopying="true"
++        settings:controller="com.android.settings.deviceinfo.firmwareversion.HydrogenSourceDatePreferenceController"/>
++
+     <!-- Vendor security patch -->
+     <Preference
+         android:key="vendor_security_key"
+diff --git a/src/com/android/settings/core/SettingsBaseActivity.java b/src/com/android/settings/core/SettingsBaseActivity.java
+index 491ca5c..cdaaaa1 100644
+--- a/src/com/android/settings/core/SettingsBaseActivity.java
++++ b/src/com/android/settings/core/SettingsBaseActivity.java
+@@ -79,6 +79,7 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+     protected CollapsingToolbarLayout mCollapsingToolbarLayout;
+     protected AppBarLayout mAppBarLayout;
+     private Toolbar mToolbar;
++    private boolean mHydrogenHeader;
+ 
+     @Override
+     public CategoryMixin getCategoryMixin() {
+@@ -151,12 +152,35 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+             return;
+         }
+         setActionBar(toolbar);
++        applyHydrogenHeader(toolbar);
+ 
+         if (DEBUG_TIMING) {
+             Log.d(TAG, "onCreate took " + (System.currentTimeMillis() - startTime) + " ms");
+         }
+     }
+ 
++    /** RED Hydrogen look: flat carbon fibre title bar with a red line, in the dark theme. */
++    private void applyHydrogenHeader(Toolbar toolbar) {
++        if (mAppBarLayout == null || mCollapsingToolbarLayout == null
++                || !com.android.settings.widget.HydrogenHeaderDrawable.isNight(this)) {
++            return;
++        }
++        mCollapsingToolbarLayout.setTitleEnabled(false);
++        mCollapsingToolbarLayout.setContentScrim(null);
++        mCollapsingToolbarLayout.setStatusBarScrim(null);
++        mCollapsingToolbarLayout.setBackground(null);
++        final AppBarLayout.LayoutParams params =
++                (AppBarLayout.LayoutParams) mCollapsingToolbarLayout.getLayoutParams();
++        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
++        params.setScrollFlags(0);
++        mCollapsingToolbarLayout.setLayoutParams(params);
++        mAppBarLayout.setLiftOnScroll(false);
++        mAppBarLayout.setBackground(new com.android.settings.widget.HydrogenHeaderDrawable(this));
++        toolbar.setTitleTextColor(android.graphics.Color.WHITE);
++        mHydrogenHeader = true;
++        toolbar.setTitle(getTitle());
++    }
++
+     @Override
+     public void setActionBar(@androidx.annotation.Nullable Toolbar toolbar) {
+         super.setActionBar(toolbar);
+@@ -219,6 +243,9 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+     @Override
+     public void setTitle(CharSequence title) {
+         super.setTitle(title);
++        if (mHydrogenHeader && mToolbar != null) {
++            mToolbar.setTitle(title);
++        }
+         if (mCollapsingToolbarLayout != null) {
+             mCollapsingToolbarLayout.setTitle(title);
+         }
+@@ -227,6 +254,9 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
+     @Override
+     public void setTitle(int titleId) {
+         super.setTitle(getText(titleId));
++        if (mHydrogenHeader && mToolbar != null) {
++            mToolbar.setTitle(getText(titleId));
++        }
+         if (mCollapsingToolbarLayout != null) {
+             mCollapsingToolbarLayout.setTitle(getText(titleId));
+         }
+diff --git a/src/com/android/settings/deviceinfo/DeviceNamePreferenceController.java b/src/com/android/settings/deviceinfo/DeviceNamePreferenceController.java
+index e6d9dfd..fd37d5d 100644
+--- a/src/com/android/settings/deviceinfo/DeviceNamePreferenceController.java
++++ b/src/com/android/settings/deviceinfo/DeviceNamePreferenceController.java
+@@ -69,9 +69,9 @@ public class DeviceNamePreferenceController extends BasePreferenceController
+     public void displayPreference(PreferenceScreen screen) {
+         super.displayPreference(screen);
+         mPreference = screen.findPreference(getPreferenceKey());
+-        final CharSequence deviceName = getSummary();
+-        mPreference.setSummary(deviceName);
+-        mPreference.setText(deviceName.toString());
++        mPreference.setSummary(getSummary());
++        // The editable name must not include the model number line.
++        mPreference.setText(mDeviceName);
+         mPreference.setValidator(this);
+     }
+ 
+@@ -85,7 +85,8 @@ public class DeviceNamePreferenceController extends BasePreferenceController
+ 
+     @Override
+     public CharSequence getSummary() {
+-        return mDeviceName;
++        final String modelNumber = HardwareInfoPreferenceController.getHydrogenModelNumber();
++        return modelNumber.isEmpty() ? mDeviceName : mDeviceName + "\n" + modelNumber;
+     }
+ 
+     @Override
+@@ -116,7 +117,7 @@ public class DeviceNamePreferenceController extends BasePreferenceController
+         if (update && mPendingDeviceName != null) {
+             setDeviceName(mPendingDeviceName);
+         } else {
+-            mPreference.setText(getSummary().toString());
++            mPreference.setText(mDeviceName);
+         }
+     }
+ 
+diff --git a/src/com/android/settings/deviceinfo/HardwareInfoPreferenceController.java b/src/com/android/settings/deviceinfo/HardwareInfoPreferenceController.java
+index 5f760bf..0def3b4 100644
+--- a/src/com/android/settings/deviceinfo/HardwareInfoPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/HardwareInfoPreferenceController.java
+@@ -17,6 +17,8 @@ package com.android.settings.deviceinfo;
+ 
+ import android.content.Context;
+ import android.os.Build;
++import android.os.SystemProperties;
++import android.text.TextUtils;
+ import android.util.Log;
+ 
+ import androidx.preference.PreferenceScreen;
+@@ -52,7 +54,16 @@ public class HardwareInfoPreferenceController extends BasePreferenceController {
+         return getDeviceModel();
+     }
+ 
++    /** Model number from the factory data (H1A1000 or H1T1000), or empty if unknown. */
++    static String getHydrogenModelNumber() {
++        return SystemProperties.get("ro.vendor.hydrogenone.model", "");
++    }
++
+     public static String getDeviceModel() {
++        final String modelNumber = getHydrogenModelNumber();
++        if (!TextUtils.isEmpty(modelNumber)) {
++            return Build.MODEL + " (" + modelNumber + ")";
++        }
+         FutureTask<String> msvSuffixTask = new FutureTask<>(() -> DeviceInfoUtils.getMsvSuffix());
+ 
+         msvSuffixTask.run();
+diff --git a/src/com/android/settings/deviceinfo/firmwareversion/HydrogenSourceDatePreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/HydrogenSourceDatePreferenceController.java
+new file mode 100644
+index 0000000..a0f1d8a
+--- /dev/null
++++ b/src/com/android/settings/deviceinfo/firmwareversion/HydrogenSourceDatePreferenceController.java
+@@ -0,0 +1,62 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.settings.deviceinfo.firmwareversion;
++
++import android.content.Context;
++import android.os.SystemProperties;
++import android.text.format.DateFormat;
++
++import com.android.settings.R;
++import com.android.settings.core.BasePreferenceController;
++
++import java.text.ParseException;
++import java.text.SimpleDateFormat;
++import java.util.Date;
++import java.util.Locale;
++
++/**
++ * Shows how recent the LineageOS source of this build is. The official patch level has to stay
++ * at the date of RED's boot image, so it does not say which Android fixes are included.
++ */
++public class HydrogenSourceDatePreferenceController extends BasePreferenceController {
++
++    private static final String KEY_SOURCE_DATE = "ro.hydrogenone.source_date";
++
++    public HydrogenSourceDatePreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return SystemProperties.get(KEY_SOURCE_DATE).isEmpty()
++                ? UNSUPPORTED_ON_DEVICE : AVAILABLE;
++    }
++
++    @Override
++    public CharSequence getSummary() {
++        final String raw = SystemProperties.get(KEY_SOURCE_DATE);
++        try {
++            final Date date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(raw);
++            final String format =
++                    DateFormat.getBestDateTimePattern(Locale.getDefault(), "dMMMMyyyy");
++            return mContext.getString(R.string.hydrogen_source_date_summary,
++                    DateFormat.format(format, date));
++        } catch (ParseException e) {
++            return raw;
++        }
++    }
++}
+diff --git a/src/com/android/settings/homepage/SettingsHomepageActivity.java b/src/com/android/settings/homepage/SettingsHomepageActivity.java
+index 4b9f6a8..782c7dc 100644
+--- a/src/com/android/settings/homepage/SettingsHomepageActivity.java
++++ b/src/com/android/settings/homepage/SettingsHomepageActivity.java
+@@ -257,6 +257,11 @@ public class SettingsHomepageActivity extends FragmentActivity implements
+ 
+         mIsTwoPane = ActivityEmbeddingUtils.isAlreadyEmbedded(this);
+ 
++        final View hydrogenHeader = findViewById(R.id.homepage_app_bar_regular_phone_view);
++        if (hydrogenHeader != null) {
++            hydrogenHeader.setBackground(
++                    new com.android.settings.widget.HydrogenHeaderDrawable(this));
++        }
+         updateAppBarMinHeight();
+         initHomepageContainer();
+         updateHomepageAppBar();
+diff --git a/src/com/android/settings/homepage/TopLevelSettings.java b/src/com/android/settings/homepage/TopLevelSettings.java
+index 87e5560..f6b5b0c 100644
+--- a/src/com/android/settings/homepage/TopLevelSettings.java
++++ b/src/com/android/settings/homepage/TopLevelSettings.java
+@@ -215,15 +215,30 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+         if (Flags.homepageRevamp()) {
+             return;
+         }
+-        int tintColor = Utils.getHomepageIconColor(getContext());
+         iteratePreferences(preference -> {
+             Drawable icon = preference.getIcon();
+             if (icon != null) {
+-                icon.setTint(tintColor);
++                preference.setIcon(createHydrogenIcon(icon));
+             }
+         });
+     }
+ 
++    /** RED Hydrogen look: red symbol on a dark hexagon. */
++    private Drawable createHydrogenIcon(Drawable symbol) {
++        final float density = getResources().getDisplayMetrics().density;
++        final int size = Math.round(40 * density);
++        final int symbolSize = Math.round(20 * density);
++        symbol = symbol.mutate();
++        symbol.setTint(0xFFFF4036);
++        final android.graphics.drawable.LayerDrawable icon =
++                new android.graphics.drawable.LayerDrawable(new Drawable[] {
++                        getContext().getDrawable(R.drawable.hydrogen_hex_icon), symbol});
++        icon.setLayerSize(0, size, size);
++        icon.setLayerSize(1, symbolSize, symbolSize);
++        icon.setLayerGravity(1, android.view.Gravity.CENTER);
++        return icon;
++    }
++
+     @Override
+     public void onConfigurationChanged(Configuration newConfig) {
+         super.onConfigurationChanged(newConfig);
+diff --git a/src/com/android/settings/widget/HydrogenHeaderDrawable.java b/src/com/android/settings/widget/HydrogenHeaderDrawable.java
+new file mode 100644
+index 0000000..d4c04d4
+--- /dev/null
++++ b/src/com/android/settings/widget/HydrogenHeaderDrawable.java
+@@ -0,0 +1,71 @@
++package com.android.settings.widget;
++
++import android.content.Context;
++import android.content.res.Configuration;
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.BitmapShader;
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.Shader;
++import android.graphics.drawable.Drawable;
++
++import com.android.settings.R;
++
++/**
++ * RED Hydrogen One page header: carbon fibre with a red line below. It has no size of its own, so
++ * it never makes the view behind it taller.
++ */
++public class HydrogenHeaderDrawable extends Drawable {
++    private final Paint mCarbon = new Paint();
++    private final Paint mLine = new Paint();
++    private final float mLineHeight;
++
++    public HydrogenHeaderDrawable(Context context) {
++        Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(),
++                R.drawable.hydrogen_carbon);
++        if (bitmap != null) {
++            mCarbon.setShader(new BitmapShader(bitmap, Shader.TileMode.REPEAT,
++                    Shader.TileMode.REPEAT));
++        } else {
++            mCarbon.setColor(0xFF000000);
++        }
++        mLine.setColor(0xFFC70000);
++        mLineHeight = 2 * context.getResources().getDisplayMetrics().density;
++    }
++
++    /** The inner pages keep the normal header when the dark theme is off. */
++    public static boolean isNight(Context context) {
++        return (context.getResources().getConfiguration().uiMode
++                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
++    }
++
++    @Override
++    public void draw(Canvas canvas) {
++        Rect b = getBounds();
++        canvas.drawRect(b, mCarbon);
++        canvas.drawRect(b.left, b.bottom - mLineHeight, b.right, b.bottom, mLine);
++    }
++
++    @Override
++    public void setAlpha(int alpha) {
++        mCarbon.setAlpha(alpha);
++        mLine.setAlpha(alpha);
++        invalidateSelf();
++    }
++
++    @Override
++    public void setColorFilter(ColorFilter filter) {
++        mCarbon.setColorFilter(filter);
++        mLine.setColorFilter(filter);
++        invalidateSelf();
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSLUCENT;
++    }
++}

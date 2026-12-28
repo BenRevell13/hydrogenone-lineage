@@ -1,0 +1,18 @@
+# RED's boot animation frames are interleaved lightfield images and need the 3D
+# backlight. On stock Pie, RED's modified /init switched it whenever
+# sys.3dBootAnim changed: "running" -> 3D 202, 2D 1; "stopped" -> 3D 10, 2D 66.
+# (The lights HAL contains a similar handle_bootanimation, but nothing calls it.)
+# A11's init has no such code, so do the same writes here.
+# Property triggers only start to work at the end of "boot", so init.hydrogenone.rc does it first
+# in late-fs, before it starts surfaceflinger.
+
+on property:init.svc.bootanim=running
+    setprop sys.3dBootAnim running
+    write /sys/class/leds/LM36923H-BL/brightness 202
+    write /sys/class/leds/lcd-backlight/brightness 1
+
+on property:init.svc.bootanim=stopped
+    setprop sys.3dBootAnim stopped
+    # RED used 10 here, which leaves the 3D backlight dimly lit in 2D
+    write /sys/class/leds/LM36923H-BL/brightness 0
+    write /sys/class/leds/lcd-backlight/brightness 66

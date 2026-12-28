@@ -1,0 +1,14 @@
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libperipheral_client",
+    vendor: true,
+    srcs: ["peripheral_client.cpp"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

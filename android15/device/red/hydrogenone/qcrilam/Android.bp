@@ -1,0 +1,16 @@
+// Passes voice-call parameters (vsid/call_state) from Qualcomm's RIL to the
+// audio HAL. Without it calls connect but are silent in both directions.
+// src/vendor is generated from hal/ with hidl-gen -L java: a hidl_interface module would
+// clash with RED's own vendor.qti.hardware.radio.am@1.0.so.
+android_app {
+    name: "QcRilAm",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    static_libs: ["android.hidl.base-V1.0-java"],
+    optimize: {
+        enabled: false,
+    },
+}

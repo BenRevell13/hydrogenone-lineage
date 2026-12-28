@@ -1,0 +1,7 @@
+sys.grip.status u:object_r:persist_touchscreen_prop:s0
+sys.touch.smoothness u:object_r:persist_touchscreen_prop:s0
+ro.telephony.block_binder_thread_on_incoming_calls u:object_r:telephony_config_prop:s0 exact bool
+ro.hw.pm.status u:object_r:leia_prop:s0
+sys.3dBootAnim u:object_r:leia_prop:s0
+sys.cm.thermalcfg u:object_r:thermal3d_prop:s0
+ctl.restart$thermal-engine u:object_r:thermal3d_prop:s0

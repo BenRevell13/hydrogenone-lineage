@@ -1,0 +1,16 @@
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_airplane_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_airplane_selected.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_carbon.jpg
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_mute_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_mute_selected.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_power_off_confirm.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_power_off_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_reboot_confirm.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_reboot_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_ring_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_ring_selected.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_vibrate_normal.png
+frameworks/base/packages/SystemUI/res/drawable-nodpi/hydrogen_vibrate_selected.png
+packages/apps/LineageParts/res/drawable-nodpi/hydrogen_carbon.jpg
+packages/apps/Settings/res/drawable-nodpi/hydrogen_carbon.jpg
+packages/inputmethods/LatinIME/java/res/drawable-nodpi/hydrogen_keyboard_carbon.jpg

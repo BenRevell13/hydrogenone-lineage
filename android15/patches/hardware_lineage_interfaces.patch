@@ -1,0 +1,59 @@
+diff --git a/radio/1.4/legacy/Radio.cpp b/radio/1.4/legacy/Radio.cpp
+index 4af7e35..e4da63b 100644
+--- a/radio/1.4/legacy/Radio.cpp
++++ b/radio/1.4/legacy/Radio.cpp
+@@ -501,7 +501,12 @@ Return<void> Radio::getImsRegistrationState(int32_t serial) {
+ }
+ 
+ Return<void> Radio::sendImsSms(int32_t serial, const V1_0::ImsSmsMessage& message) {
+-    WRAP_V1_0_CALL(sendImsSms, serial, message);
++    // RED's Android 9 RIL expects the old ril.h values (1 = 3GPP, 2 = 3GPP2), not the HIDL
++    // ones (0, 1), and rejects 0. See getImsRegistrationStateResponse for the other direction.
++    V1_0::ImsSmsMessage legacyMessage = message;
++    legacyMessage.tech =
++            static_cast<V1_0::RadioTechnologyFamily>(static_cast<int32_t>(message.tech) + 1);
++    WRAP_V1_0_CALL(sendImsSms, serial, legacyMessage);
+ }
+ 
+ Return<void> Radio::iccTransmitApduBasicChannel(int32_t serial, const V1_0::SimApdu& message) {
+diff --git a/radio/1.4/legacy/RadioResponse.cpp b/radio/1.4/legacy/RadioResponse.cpp
+index 3190c9d..f30cb7b 100644
+--- a/radio/1.4/legacy/RadioResponse.cpp
++++ b/radio/1.4/legacy/RadioResponse.cpp
+@@ -619,6 +619,10 @@ Return<void> RadioResponse::setInitialAttachApnResponse(const V1_0::RadioRespons
+ Return<void> RadioResponse::getImsRegistrationStateResponse(const V1_0::RadioResponseInfo& info,
+                                                             bool isRegistered,
+                                                             V1_0::RadioTechnologyFamily ratFamily) {
++    // RED's Android 9 RIL sends the old ril.h values (1 = 3GPP, 2 = 3GPP2) instead of the HIDL
++    // ones (0, 1). Android 15 would take 3GPP for 3GPP2 and send texts in CDMA format.
++    int32_t family = static_cast<int32_t>(ratFamily);
++    if (family > 0) ratFamily = static_cast<V1_0::RadioTechnologyFamily>(family - 1);
+     return mRealRadioResponse->getImsRegistrationStateResponse(info, isRegistered, ratFamily);
+ }
+ 
+diff --git a/radio/1.4/legacy/android.hardware.radio@1.4-service.legacy.rc b/radio/1.4/legacy/android.hardware.radio@1.4-service.legacy.rc
+index c3b2060..356cc5d 100644
+--- a/radio/1.4/legacy/android.hardware.radio@1.4-service.legacy.rc
++++ b/radio/1.4/legacy/android.hardware.radio@1.4-service.legacy.rc
+@@ -7,3 +7,7 @@ service vendor.radio-1-4-legacy /vendor/bin/hw/android.hardware.radio@1.4-servic
+     class hal
+     user system
+     group system
++    # This service takes over rild's IRadio registration. When it exits that is gone, and rild
++    # has to register again, or com.android.phone waits for it forever.
++    onrestart restart vendor.ril-daemon
++    onrestart restart vendor.ril-daemon2
+diff --git a/vibrator/aidl-legacy/Vibrator.cpp b/vibrator/aidl-legacy/Vibrator.cpp
+index aca2ecc..73eb0a4 100644
+--- a/vibrator/aidl-legacy/Vibrator.cpp
++++ b/vibrator/aidl-legacy/Vibrator.cpp
+@@ -38,7 +38,8 @@ Vibrator::Vibrator() {
+ 
+ ndk::ScopedAStatus Vibrator::getCapabilities(int32_t* _aidl_return) {
+     ALOGV("Vibrator reporting capabilities");
+-    *_aidl_return = IVibrator::CAP_ON_CALLBACK;
++    // on() never calls the callback, so let the framework time the vibration itself.
++    *_aidl_return = 0;
+     return ndk::ScopedAStatus::ok();
+ }
+ 

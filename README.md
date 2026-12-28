@@ -1,6 +1,6 @@
-# LineageOS 18.1 (Android 11) for the RED Hydrogen One
+# LineageOS for the RED Hydrogen One: Android 15 and Android 11
 
-An unofficial, work-in-progress port of LineageOS 18.1 to the RED Hydrogen One
+An unofficial, work-in-progress port of LineageOS to the RED Hydrogen One
 (`hydrogenone`, Snapdragon 835 / msm8998), including its glasses-free 3D display
 and 3D camera. RED stopped updating the phone at Android 9.
 
@@ -11,7 +11,16 @@ and no files from RED, Leia, Qualcomm or Google**; see
 **This is a development project. Flashing can erase or break your phone. Read
 [docs/WARNINGS.md](docs/WARNINGS.md) first, especially about the `ftd` partition.**
 
-## Status
+## Two versions
+
+| | Where | State |
+|---|---|---|
+| **Android 15** (LineageOS 22.2) | [android15/](android15/README.md) | current work, in use on an H1T1000 and an H1A1000 |
+| **Android 11** (LineageOS 18.1) | the rest of this repository | last updated 19 December 2026; a few later fixes are not here yet |
+
+Everything below is about Android 11, unless it says otherwise.
+
+## Android 11 status
 
 Tested on one H1A1000 with the stock Android 9 vendor partition. It runs on RED's own
 kernel or on our experimental source-built one, see [kernel-source/](kernel-source/README.md).
@@ -43,6 +52,7 @@ official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
 
 ## Layout
 
+- `android15/`: the Android 15 port, with its own device tree, patches, kernel patch and docs
 - `device/red/hydrogenone/`: device tree
 - `patches/`: changes to LineageOS projects. `BASES.txt` lists the commits they were made on.
 - `kernel-source/`: patch, settings and scripts for the source-built kernel
@@ -56,8 +66,7 @@ official patch date as April 2019 on purpose; docs/HOW-IT-WORKS.md explains why.
    As far as we know RED does not have it: CloudMinds, which developed the phone's
    software, did, and people who asked them have had no reply. If you have any part
    of it, please open an issue.
-2. msm8998 experience: improving the source-built kernel and then moving to
-   Android 15. See [docs/NEWER-ANDROID.md](docs/NEWER-ANDROID.md).
+2. msm8998 experience: the open problems in [android15/](android15/README.md).
 3. Testers with an H1T1000 or another carrier.
 
 ## Licence

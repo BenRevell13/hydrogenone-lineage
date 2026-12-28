@@ -1,0 +1,11 @@
+// RED's Android 9 IMS (VoLTE) service, adapted for Android 15 by build.sh.
+// Video calling is not supported.
+android_app_import {
+    name: "ImsHydrogenOne",
+    apk: "ims-hydrogenone.apk",
+    certificate: "platform",
+    dex_preopt: {
+        enabled: false,
+    },
+    system_ext_specific: true,
+}

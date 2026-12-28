@@ -1,0 +1,18 @@
+# 3D backlight and panel mode
+type hal_leiadisp_default, domain;
+type hal_leiadisp_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_leiadisp_default)
+hwbinder_use(hal_leiadisp_default)
+get_prop(hal_leiadisp_default, hwservicemanager_prop)
+get_prop(hal_leiadisp_default, leia_prop)
+add_hwservice(hal_leiadisp_default, hal_leiadisp_hwservice)
+hal_client_domain(hal_leiadisp_default, hal_display_color)
+allow hal_leiadisp_default sysfs_leds:dir search;
+allow hal_leiadisp_default sysfs_leds:lnk_file read;
+allow hal_leiadisp_default sysfs_graphics:dir search;
+allow hal_leiadisp_default sysfs_graphics:file rw_file_perms;
+unix_socket_connect(hal_leiadisp_default, thermal, thermal-engine)
+
+allow system_server hal_leiadisp_hwservice:hwservice_manager find;
+binder_call(system_server, hal_leiadisp_default)
+binder_call(hal_leiadisp_default, system_server)

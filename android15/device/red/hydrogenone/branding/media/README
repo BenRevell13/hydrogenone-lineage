@@ -1,0 +1,5 @@
+bootanimation.zip: RED stock frames, bg.png and desc.txt ("w h fps x y 3d"), plus
+the stock boot sound (bootsound.wav) as part0/audio.wav. Needs the RED extensions
+in frameworks/base/cmds/bootanimation (fixed position, bg.png background).
+The sound starts on its own thread (audioplay.cpp), so audio trouble cannot block
+the animation; sepolicy/private/bootanim_audio.te allows the playback.

@@ -1,0 +1,7 @@
+com.quicinc.cne.api::IApiService            u:object_r:hal_cne_hwservice:s0
+com.quicinc.cne.server::IServer             u:object_r:hal_cne_hwservice:s0
+vendor.nxp.nxpese::INxpEse                  u:object_r:nxpese_hwservice:s0
+vendor.nxp.nxpnfc::INxpNfc                  u:object_r:nxpnfc_hwservice:s0
+com.fingerprints.extension::IFingerprintSensorTest u:object_r:hal_fingerprint_hwservice:s0
+vendor.cm.hardware.thermal3d::IThermal3d    u:object_r:hal_thermal3d_hwservice:s0
+vendor.leia.hardware.leiadisp::ILeiadisp    u:object_r:hal_leiadisp_hwservice:s0

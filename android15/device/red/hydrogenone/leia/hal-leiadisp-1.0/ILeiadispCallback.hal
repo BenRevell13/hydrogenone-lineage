@@ -1,0 +1,9 @@
+// Reconstructed from RED Hydrogen One stock firmware (PPR1.180610.011) so the
+// Android 11 framework can talk to RED's prebuilt vendor HAL. Method order
+// defines the transaction codes and must match the stock vendor service.
+
+package vendor.leia.hardware.leiadisp@1.0;
+
+interface ILeiadispCallback {
+    oneway onThermalEvent(ThermalEvent event);
+};

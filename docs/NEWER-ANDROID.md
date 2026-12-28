@@ -1,5 +1,8 @@
 # Going beyond Android 11
 
+**Done:** Android 15 runs on both models since December 2026; see
+[../android15/](../android15/README.md). This page is the plan that we started from.
+
 LineageOS has `lineage-22.2` (Android 15) branches for other msm8998 phones: OnePlus 5
 and 5T, Xiaomi and Essential. Their kernel is 4.4.302 with features that newer Android
 versions need. The Hydrogen One came with RED's 4.4.153 binary, so the kernel comes first:

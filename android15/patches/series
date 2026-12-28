@@ -1,0 +1,13 @@
+build/release build_release.patch
+external/wpa_supplicant_8 external_wpa_supplicant_8.patch
+frameworks/av frameworks_av.patch
+frameworks/base frameworks_base.patch
+hardware/interfaces hardware_interfaces.patch
+hardware/lineage/interfaces hardware_lineage_interfaces.patch
+lineage-sdk lineage-sdk.patch
+packages/apps/LineageParts packages_apps_LineageParts.patch
+packages/apps/Settings packages_apps_Settings.patch
+packages/inputmethods/LatinIME packages_inputmethods_LatinIME.patch
+packages/modules/Permission packages_modules_Permission.patch
+packages/providers/MediaProvider packages_providers_MediaProvider.patch
+vendor/lineage vendor_lineage.patch

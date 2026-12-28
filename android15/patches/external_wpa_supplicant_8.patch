@@ -1,0 +1,21 @@
+diff --git a/wpa_supplicant/wpa_supplicant.c b/wpa_supplicant/wpa_supplicant.c
+index e3ed858..c6e68da 100644
+--- a/wpa_supplicant/wpa_supplicant.c
++++ b/wpa_supplicant/wpa_supplicant.c
+@@ -4616,7 +4616,15 @@ static void wpas_start_assoc_cb(struct wpa_radio_work *work, int deinit)
+ 	if (params.mgmt_frame_protection != NO_MGMT_FRAME_PROTECTION && bss) {
+ 		const u8 *rsn = wpa_bss_get_rsne(wpa_s, bss, ssid, false);
+ 		struct wpa_ie_data ie;
+-		if (!wpas_driver_bss_selection(wpa_s) && rsn &&
++
++		/*
++		 * A driver that selects the BSS itself is normally told that
++		 * MFP is optional. If it does not support that, it would leave
++		 * MFP off while our RSNE has already offered it to the AP.
++		 */
++		if ((!wpas_driver_bss_selection(wpa_s) ||
++		     !(wpa_s->drv_flags & WPA_DRIVER_FLAGS_MFP_OPTIONAL)) &&
++		    rsn &&
+ 		    wpa_parse_wpa_ie(rsn, 2 + rsn[1], &ie) == 0 &&
+ 		    ie.capabilities &
+ 		    (WPA_CAPABILITY_MFPC | WPA_CAPABILITY_MFPR)) {

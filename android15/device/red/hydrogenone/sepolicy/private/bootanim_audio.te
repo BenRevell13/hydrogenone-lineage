@@ -1,0 +1,7 @@
+# Boot sound: bootanimation plays a clip through OpenSL ES/AudioTrack, which on
+# Android 11 looks up the audio and media.metrics services and needs callbacks
+# from audioserver. Without these it retries until boot has finished.
+allow bootanim { audio_service mediametrics_service }:service_manager find;
+binder_call(bootanim, mediametrics)
+binder_call(bootanim, system_server)
+binder_call(audioserver, bootanim)

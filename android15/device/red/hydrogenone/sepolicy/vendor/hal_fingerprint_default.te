@@ -1,0 +1,14 @@
+# RED's service keeps its templates where Android 8 devices do (/data/system/users/<id>/fpdata)
+typeattribute hal_fingerprint_default data_between_core_and_vendor_violators;
+allow hal_fingerprint_default fingerprintd_data_file:dir rw_dir_perms;
+allow hal_fingerprint_default fingerprintd_data_file:file create_file_perms;
+
+# Trusted app in the modem partition
+r_dir_file(hal_fingerprint_default, firmware_file)
+allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+
+allow hal_fingerprint_default sysfs_fingerprint:dir r_dir_perms;
+allow hal_fingerprint_default sysfs_fingerprint:file rw_file_perms;
+
+# Swipe gestures
+allow hal_fingerprint_default uhid_device:chr_file rw_file_perms;

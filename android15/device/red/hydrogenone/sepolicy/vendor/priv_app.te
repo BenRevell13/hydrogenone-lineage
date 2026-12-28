@@ -1,0 +1,6 @@
+allow priv_app adsprpcd_file:filesystem getattr;
+# This is terrifying!
+allow priv_app device:dir { read open };
+
+# RED camera: 3D lens calibration (mounted read-only)
+r_dir_file(priv_app, ftd_file)

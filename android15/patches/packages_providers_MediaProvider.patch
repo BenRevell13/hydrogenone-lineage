@@ -1,0 +1,26 @@
+diff --git a/src/com/android/providers/media/MediaProvider.java b/src/com/android/providers/media/MediaProvider.java
+index 1fc1ca4..1f9d4bc 100644
+--- a/src/com/android/providers/media/MediaProvider.java
++++ b/src/com/android/providers/media/MediaProvider.java
+@@ -5799,6 +5799,10 @@ public class MediaProvider extends ContentProvider {
+             // IDs are forever; nobody should be editing them
+             initialValues.remove(MediaColumns._ID);
+ 
++            // RED's camera writes a column only RED's MediaProvider had; rejecting it
++            // would leave the saved photo out of the gallery
++            initialValues.remove("data_format");
++
+             // Expiration times are hard-coded; let's derive them
+             FileUtils.computeDateExpires(initialValues);
+ 
+@@ -8695,6 +8699,10 @@ public class MediaProvider extends ContentProvider {
+             // IDs are forever; nobody should be editing them
+             initialValues.remove(MediaColumns._ID);
+ 
++            // RED's camera writes a column only RED's MediaProvider had; rejecting it
++            // would leave the saved photo out of the gallery
++            initialValues.remove("data_format");
++
+             // Expiration times are hard-coded; let's derive them
+             FileUtils.computeDateExpires(initialValues);
+ 

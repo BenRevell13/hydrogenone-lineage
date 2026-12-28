@@ -1,0 +1,4 @@
+system_public_prop(persist_touchscreen_prop)
+# Written by RED's 3D services
+system_public_prop(leia_prop)
+system_public_prop(thermal3d_prop)

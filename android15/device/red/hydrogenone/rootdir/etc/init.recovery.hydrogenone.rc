@@ -1,0 +1,8 @@
+on fs
+    wait /dev/block/platform/soc/${ro.boot.bootdevice}
+    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+
+    mount_all /etc/recovery.fstab --early
+
+on init
+    setprop sys.usb.configfs 1

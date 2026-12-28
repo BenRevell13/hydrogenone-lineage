@@ -1,0 +1,8 @@
+cc_binary {
+    name: "hydrogenone_model",
+    vendor: true,
+    srcs: ["hydrogenone_model.cpp"],
+    init_rc: ["hydrogenone_model.rc"],
+    shared_libs: ["libbase"],
+    cflags: ["-Wall", "-Werror"],
+}

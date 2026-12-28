@@ -1,0 +1,108 @@
+diff --git a/camera/device/1.0/default/CameraDevice.cpp b/camera/device/1.0/default/CameraDevice.cpp
+index 80733d1..010734f 100644
+--- a/camera/device/1.0/default/CameraDevice.cpp
++++ b/camera/device/1.0/default/CameraDevice.cpp
+@@ -423,6 +423,12 @@ void CameraDevice::sNotifyCb(int32_t msg_type, int32_t ext1, int32_t ext2, void
+     }
+ }
+ 
++// Qualcomm's camera_face_t has 12 more fields at the end
++struct QcomFace {
++    camera_face_t face;
++    int32_t extra[12];
++};
++
+ void CameraDevice::sDataCb(int32_t msg_type, const camera_memory_t *data, unsigned int index,
+         camera_frame_metadata_t *metadata, void *user) {
+     ALOGV("%s", __FUNCTION__);
+@@ -436,21 +442,22 @@ void CameraDevice::sDataCb(int32_t msg_type, const camera_memory_t *data, unsign
+     if (object->mDeviceCallback != nullptr) {
+         CameraFrameMetadata hidlMetadata;
+         if (metadata) {
++            const QcomFace* faces = reinterpret_cast<const QcomFace*>(metadata->faces);
+             hidlMetadata.faces.resize(metadata->number_of_faces);
+             for (size_t i = 0; i < hidlMetadata.faces.size(); i++) {
+-                hidlMetadata.faces[i].score = metadata->faces[i].score;
+-                hidlMetadata.faces[i].id = metadata->faces[i].id;
++                hidlMetadata.faces[i].score = faces[i].face.score;
++                hidlMetadata.faces[i].id = faces[i].face.id;
+                 for (int k = 0; k < 4; k++) {
+-                    hidlMetadata.faces[i].rect[k] = metadata->faces[i].rect[k];
++                    hidlMetadata.faces[i].rect[k] = faces[i].face.rect[k];
+                 }
+                 for (int k = 0; k < 2; k++) {
+-                    hidlMetadata.faces[i].leftEye[k] = metadata->faces[i].left_eye[k];
++                    hidlMetadata.faces[i].leftEye[k] = faces[i].face.left_eye[k];
+                 }
+                 for (int k = 0; k < 2; k++) {
+-                    hidlMetadata.faces[i].rightEye[k] = metadata->faces[i].right_eye[k];
++                    hidlMetadata.faces[i].rightEye[k] = faces[i].face.right_eye[k];
+                 }
+                 for (int k = 0; k < 2; k++) {
+-                    hidlMetadata.faces[i].mouth[k] = metadata->faces[i].mouth[k];
++                    hidlMetadata.faces[i].mouth[k] = faces[i].face.mouth[k];
+                 }
+             }
+         }
+diff --git a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+index 80bcb4d..00ec7af 100644
+--- a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
++++ b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+@@ -31,6 +31,8 @@
+ #include <numeric>
+ #include <regex>
+ #include <string.h>
++#include <system/camera_metadata.h>
++#include <unistd.h>
+ #include <utils/Trace.h>
+ 
+ #define CAMERA_REMAP_IDS_PROPERTY "vendor.camera.remapid"
+@@ -47,6 +49,8 @@ template struct CameraProvider<LegacyCameraProviderImpl_2_4>;
+ namespace {
+ // "device@<version>/legacy/<id>"
+ const std::regex kDeviceNameRE("device@([0-9]+\\.[0-9]+)/legacy/(.+)");
++const char *kEmptyInfoRetriesProp = "vendor.camera.empty_info_retries";
++const int kMaxEmptyInfoRetries = 5;
+ const char *kHAL3_4 = "3.4";
+ const char *kHAL3_5 = "3.5";
+ const int kMaxCameraDeviceNameLen = 128;
+@@ -299,6 +303,19 @@ static std::vector<int> getLegacyCameraIdMap(int numberOfCameras) {
+     return cameraIdMap;
+ }
+ 
++// The camera library sometimes reports a camera with every value zero at
++// startup, and keeps those values until the process ends.
++static bool hasNoSensorSize(const camera_info& info) {
++    camera_metadata_ro_entry_t entry;
++    if (info.static_camera_characteristics == nullptr ||
++        find_camera_metadata_ro_entry(info.static_camera_characteristics,
++                                      ANDROID_SENSOR_INFO_ACTIVE_ARRAY_SIZE, &entry) != 0 ||
++        entry.count < 4) {
++        return false;
++    }
++    return entry.data.i32[2] <= 0 || entry.data.i32[3] <= 0;
++}
++
+ bool LegacyCameraProviderImpl_2_4::initialize() {
+     camera_module_t *rawModule;
+     int err = hw_get_module(CAMERA_HARDWARE_MODULE_ID,
+@@ -367,6 +384,19 @@ bool LegacyCameraProviderImpl_2_4::initialize() {
+             return true;
+         }
+ 
++        if (mModule->getModuleApiVersion() >= CAMERA_MODULE_API_VERSION_2_0 &&
++            hasNoSensorSize(info)) {
++            int retries = property_get_int32(kEmptyInfoRetriesProp, 0);
++            // Only restart if the retry was counted, so this can never loop.
++            if (retries < kMaxEmptyInfoRetries &&
++                property_set(kEmptyInfoRetriesProp, std::to_string(retries + 1).c_str()) == 0) {
++                ALOGE("%s: Camera %d has no sensor size, restarting (retry %d)", __func__, i,
++                      retries + 1);
++                _exit(1);
++            }
++            ALOGE("%s: Camera %d still has no sensor size, giving up", __func__, i);
++        }
++
+         if (checkCameraVersion(i, info) != OK) {
+             ALOGE("%s: Camera version check failed!", __func__);
+             mModule.clear();

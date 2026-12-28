@@ -1,0 +1,162 @@
+diff --git a/src/org/lineageos/lineageparts/PartsActivity.java b/src/org/lineageos/lineageparts/PartsActivity.java
+index bb6f04e..f960269 100644
+--- a/src/org/lineageos/lineageparts/PartsActivity.java
++++ b/src/org/lineageos/lineageparts/PartsActivity.java
+@@ -14,8 +14,10 @@ import android.os.Bundle;
+ import android.util.Log;
+ import android.view.MenuItem;
+ import android.view.View;
++import android.view.ViewGroup;
+ import android.widget.Button;
+ import android.widget.TextView;
++import android.widget.Toolbar;
+ 
+ import androidx.fragment.app.Fragment;
+ import androidx.fragment.app.FragmentTransaction;
+@@ -26,10 +28,14 @@ import androidx.preference.PreferenceScreen;
+ import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
+ import com.android.settingslib.widget.MainSwitchBar;
+ 
++import com.google.android.material.appbar.AppBarLayout;
++import com.google.android.material.appbar.CollapsingToolbarLayout;
++
+ import lineageos.preference.PartInfo;
+ import lineageos.preference.PartsList;
+ 
+ import org.lineageos.lineageparts.profiles.NFCProfileTagCallback;
++import org.lineageos.lineageparts.widget.HydrogenHeaderDrawable;
+ 
+ public class PartsActivity extends CollapsingToolbarBaseActivity implements
+         PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
+@@ -48,12 +54,14 @@ public class PartsActivity extends CollapsingToolbarBaseActivity implements
+     private NFCProfileTagCallback mNfcProfileCallback;
+ 
+     private CharSequence mInitialTitle;
++    private Toolbar mHydrogenToolbar;
+ 
+     @Override
+     public void onCreate(Bundle bundle) {
+         super.onCreate(bundle);
+ 
+         setContentView(R.layout.lineageparts);
++        applyHydrogenHeader();
+ 
+         String action = getIntent().getAction();
+         ComponentName cn = getIntent().getComponent();
+@@ -112,6 +120,39 @@ public class PartsActivity extends CollapsingToolbarBaseActivity implements
+         }
+     }
+ 
++    /** RED Hydrogen look: the same flat carbon fibre title bar as Settings, in the dark theme. */
++    private void applyHydrogenHeader() {
++        final AppBarLayout appBar = getAppBarLayout();
++        final CollapsingToolbarLayout collapsing = getCollapsingToolbarLayout();
++        mHydrogenToolbar = findViewById(
++                com.android.settingslib.collapsingtoolbar.R.id.action_bar);
++        if (appBar == null || collapsing == null || mHydrogenToolbar == null
++                || !HydrogenHeaderDrawable.isNight(this)) {
++            mHydrogenToolbar = null;
++            return;
++        }
++        collapsing.setTitleEnabled(false);
++        collapsing.setContentScrim(null);
++        collapsing.setStatusBarScrim(null);
++        collapsing.setBackground(null);
++        final AppBarLayout.LayoutParams params =
++                (AppBarLayout.LayoutParams) collapsing.getLayoutParams();
++        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
++        params.setScrollFlags(0);
++        collapsing.setLayoutParams(params);
++        appBar.setLiftOnScroll(false);
++        appBar.setBackground(new HydrogenHeaderDrawable(this));
++        mHydrogenToolbar.setTitleTextColor(android.graphics.Color.WHITE);
++    }
++
++    @Override
++    public void setTitle(CharSequence title) {
++        super.setTitle(title);
++        if (mHydrogenToolbar != null) {
++            mHydrogenToolbar.setTitle(title);
++        }
++    }
++
+     @Override
+     public void onDestroy() {
+         super.onDestroy();
+diff --git a/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java b/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java
+new file mode 100644
+index 0000000..bd44f07
+--- /dev/null
++++ b/src/org/lineageos/lineageparts/widget/HydrogenHeaderDrawable.java
+@@ -0,0 +1,71 @@
++package org.lineageos.lineageparts.widget;
++
++import android.content.Context;
++import android.content.res.Configuration;
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.BitmapShader;
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.Shader;
++import android.graphics.drawable.Drawable;
++
++import org.lineageos.lineageparts.R;
++
++/**
++ * RED Hydrogen One page header: carbon fibre with a red line below. It has no size of its own, so
++ * it never makes the view behind it taller.
++ */
++public class HydrogenHeaderDrawable extends Drawable {
++    private final Paint mCarbon = new Paint();
++    private final Paint mLine = new Paint();
++    private final float mLineHeight;
++
++    public HydrogenHeaderDrawable(Context context) {
++        Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(),
++                R.drawable.hydrogen_carbon);
++        if (bitmap != null) {
++            mCarbon.setShader(new BitmapShader(bitmap, Shader.TileMode.REPEAT,
++                    Shader.TileMode.REPEAT));
++        } else {
++            mCarbon.setColor(0xFF000000);
++        }
++        mLine.setColor(0xFFC70000);
++        mLineHeight = 2 * context.getResources().getDisplayMetrics().density;
++    }
++
++    /** The inner pages keep the normal header when the dark theme is off. */
++    public static boolean isNight(Context context) {
++        return (context.getResources().getConfiguration().uiMode
++                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
++    }
++
++    @Override
++    public void draw(Canvas canvas) {
++        Rect b = getBounds();
++        canvas.drawRect(b, mCarbon);
++        canvas.drawRect(b.left, b.bottom - mLineHeight, b.right, b.bottom, mLine);
++    }
++
++    @Override
++    public void setAlpha(int alpha) {
++        mCarbon.setAlpha(alpha);
++        mLine.setAlpha(alpha);
++        invalidateSelf();
++    }
++
++    @Override
++    public void setColorFilter(ColorFilter filter) {
++        mCarbon.setColorFilter(filter);
++        mLine.setColorFilter(filter);
++        invalidateSelf();
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSLUCENT;
++    }
++}

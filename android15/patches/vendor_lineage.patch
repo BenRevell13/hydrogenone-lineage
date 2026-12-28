@@ -1,0 +1,28 @@
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 08619d9..9bd82e7 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -10,8 +10,8 @@ include vendor/lineage/config/lineage_audio.mk
+ 
+ # Default notification/alarm sounds
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    ro.config.notification_sound=Argon.ogg \
+-    ro.config.alarm_alert=Hassium.ogg
++    ro.config.notification_sound?=Argon.ogg \
++    ro.config.alarm_alert?=Hassium.ogg
+ 
+ # Apps
+ PRODUCT_PACKAGES += \
+diff --git a/config/telephony.mk b/config/telephony.mk
+index 0c6ebba..64492cf 100644
+--- a/config/telephony.mk
++++ b/config/telephony.mk
+@@ -18,7 +18,7 @@ PRODUCT_PACKAGES += \
+ 
+ # Default ringtone
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    ro.config.ringtone=Orion.ogg
++    ro.config.ringtone?=Orion.ogg
+ 
+ # Tethering - allow without requiring a provisioning app
+ # (for devices that check this)
