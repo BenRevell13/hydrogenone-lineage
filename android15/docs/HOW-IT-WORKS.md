@@ -68,6 +68,21 @@ H1A1000 or H1T1000.
 A **broken fingerprint reader** (our H1T1000) made system_server retry without end and restart the
 phone. Android now waits up to 20 s for the reader and then starts without it.
 
+## Play Protect certification
+
+The phone is not Play Protect certified, and cannot be on this build. Certification needs the device to
+pass Google's integrity check, which wants a locked bootloader and a system signed with keys Google knows.
+Ours is unlocked, and the bootloader only takes a boot image signed with a public test key, so it would
+fail even if it were locked. We do not spoof the check. Because of this, Google Wallet and a few apps that
+insist on certification will not work.
+
+Google Play services shows an ongoing notification, "This device isn't Play Protect certified". It comes
+from `com.google.android.gms` on a channel named **Play Protect** (`uncertified_device`). To stop it,
+long-press the notification and turn that category off, or Settings > Apps > Google Play services >
+Notifications > Play Protect. This only hides the message; it does not turn off Play Protect's app
+scanning, and it leaves the other Google Play services notifications, such as account security alerts,
+alone.
+
 ## Reading a crash that happens before USB works
 
 Hold Power and Volume Down to get to the bootloader, start a recovery that has root access, and read
