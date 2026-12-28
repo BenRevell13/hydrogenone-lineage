@@ -1,9 +1,28 @@
-# Unlocking the bootloader through EDL
+# Unlocking the bootloader
 
 **This erases the phone and can break it. Read [WARNINGS.md](WARNINGS.md) first.** Only do this to a
 phone that you own.
 
-## What this does
+## Do you need the EDL flash?
+
+**Not every phone does.** We think that only the open-market (unlocked) versions, such as the H1T1000, have
+the bootloader that asks for a code. We have not confirmed that for every version, so let your own phone
+answer. This changes nothing on it:
+
+    adb reboot bootloader
+    fastboot getvar unlocked
+    fastboot reboot
+
+| Answer | What to do |
+|---|---|
+| `Need active code to use fastboot` | you need the EDL flash: follow every step |
+| `unlocked: no` | you do **not** need it: do steps 1 to 5 for the backup, **skip steps 6 and 7**, go on with step 8 |
+| `unlocked: yes` | it is already unlocked. Do steps 1 to 5 for the backup, then try `fastboot flashing unlock_critical` as in step 8 |
+
+Skip the flash if you can: writing the bootloader is the most dangerous part of this page. Without it
+you do not need the Verizon file either. The backup is for everyone.
+
+## What the EDL flash does
 
 RED's own bootloader refused every fastboot command on our H1T1000:
 
@@ -26,7 +45,7 @@ Verizon phone. We did not write down which Verizon firmware version our file cam
   (USB 2.0 if there is one, no hub).
 - [bkerler/edl](https://github.com/bkerler/edl). We used version 3.62.
 - `prog_ufs_firehose_8998_ddr.elf`, the signed programmer. It is part of RED's stock firmware package.
-- `abl.img` (or `abl.elf`) from the Verizon Hydrogen One firmware.
+- Only for the EDL flash: `abl.img` (or `abl.elf`) from the Verizon Hydrogen One firmware.
 
 The last two belong to RED and Qualcomm. We cannot share them or say where to download
 them. Files from strangers can be wrong or tampered with. The phone checks the signature, but
@@ -67,12 +86,16 @@ Only ever write the slot that is active.
 `05c6:9008` is EDL. The screen stays black; that is normal. `05c6:900e` is a crash mode, not EDL: hold
 Power for 20 seconds and try again.
 
-To leave EDL, hold Power for 15 to 20 seconds.
+To leave EDL, hold Power for 15 to 20 seconds. After our test the H1A1000 then started Android normally, from the
+same slot.
 
-**Now test the way in that works without Android.** Turn the phone off, hold Volume Up and Volume
-Down together, and plug in the cable. We have not confirmed this on the Hydrogen One; it is
-the usual way for Qualcomm phones. If it does not give `9008`, a bootloader that does not start may
-leave you with no way back. We advise you to stop there.
+**Now test the way in that works without Android.** Turn the phone off completely and unplug it. Hold Volume
+Up and Volume Down together, and plug in the cable while you hold them. `lsusb` must show `05c6:9008`.
+This worked the first time on our H1A1000 (28 December 2026). We have not tried it on an H1T1000.
+
+If it does not work on your phone, a bootloader that does not start may leave you with no way back. We advise
+you to stop there. Even when it works, we only know that it does with a healthy bootloader: we have
+never had to rescue a phone with a broken one.
 
 ## 4. Test the connection, reading only
 
@@ -106,6 +129,8 @@ you go on.** It holds your IMEI: keep it private.
 
 ## 6. Check the new bootloader file
 
+*Skip steps 6 and 7 if fastboot already works on your phone.*
+
     ABL=/full/path/to/abl.img
     file "$ABL"                                       # ELF 32-bit, ARM
     [ "$(stat -c %s "$ABL")" -le 1048576 ] && echo "it fits"
@@ -116,6 +141,8 @@ that text, so treat its answer as a hint. If it finds the text in the new file, 
 not help you.
 
 ## 7. Write it: one slot, one partition
+
+*Only for phones that answer "Need active code".*
 
 This is the dangerous step. Check that the line says `abl_b` (your active slot) and nothing else.
 
@@ -143,7 +170,7 @@ Go to the bootloader with `adb reboot bootloader`, or with Power and Volume Down
     fastboot getvar unlocked
     fastboot flashing get_unlock_ability
 
-If you still get "Need active code", the new bootloader is not the one that is running: check
+If you get "Need active code" after the EDL flash, the new bootloader is not the one that is running: check
 the slot. An ability of 0, or "Flashing Unlock is not allowed", means that OEM unlocking is off.
 
 **The next command erases the phone.** Confirm on the phone if it asks.
@@ -161,8 +188,8 @@ From now on the phone shows a warning at every start.
 
 - Make a second backup of `devinfo`, `deviceinfo`, `sec` and `abl_b`, under other names.
 - Never run `fastboot flashing lock`.
-- **Do not switch slots yet.** Fastboot is part of the bootloader of the active slot. The other slot still
-  has the old bootloader, which may refuse fastboot; you then cannot switch back without EDL.
+- **After the EDL flash, do not switch slots yet.** Fastboot is part of the bootloader of the active slot. The
+  other slot still has the old bootloader, which may refuse fastboot; you then cannot switch back without EDL.
 - Do not put your old `abl_b.img` back. A forum user got the "active code" refusal back that way.
 
 Installing Android 9 solves both: it puts one bootloader in both slots. In that one we found no
