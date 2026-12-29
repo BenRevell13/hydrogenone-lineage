@@ -19,4 +19,6 @@ It has the Hydrogen One drivers of the [Android 11 kernel](../../kernel-source/R
   memory, and about 5 of 8 photos were damaged. The Android 11 kernel has the same code.
 - `leds-qpnp`: keeps the pauses of a blinking light, which otherwise flashed about 4 times
   a second
+- `qcacld`: the hotspot session restarts when Android changes its MAC address. Without this the
+  hotspot looks on, but no device can see it
 - `qcacld`: log lines that say why a Wi-Fi link was lost

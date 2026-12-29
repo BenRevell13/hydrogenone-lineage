@@ -7825,6 +7825,65 @@ index 0a613013..3b8f87e0 100644
  		} else {
  			start = (unsigned long)data.flush_data.vaddr +
  				data.flush_data.offset;
+diff --git a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_hostapd.c b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_hostapd.c
+index ff2e4c11..19bdd24b 100644
+--- a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_hostapd.c
++++ b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_hostapd.c
+@@ -557,6 +557,7 @@ static int __hdd_hostapd_set_mac_address(struct net_device *dev, void *addr)
+ 	hdd_context_t *hdd_ctx;
+ 	int ret = 0;
+ 	struct qdf_mac_addr mac_addr;
++	bool reopen;
+ 
+ 	ENTER_DEV(dev);
+ 
+@@ -566,6 +567,11 @@ static int __hdd_hostapd_set_mac_address(struct net_device *dev, void *addr)
+ 	if (0 != ret)
+ 		return ret;
+ 
++	if (netif_running(dev)) {
++		hdd_err("On iface up, set mac address change isn't supported");
++		return -EBUSY;
++	}
++
+ 	qdf_mem_copy(&mac_addr, psta_mac_addr->sa_data, QDF_MAC_ADDR_SIZE);
+ 
+ 	adapter_temp = hdd_get_adapter_by_macaddr(hdd_ctx, mac_addr.bytes);
+@@ -596,10 +602,33 @@ static int __hdd_hostapd_set_mac_address(struct net_device *dev, void *addr)
+ 	hdd_info("Changing MAC to " MAC_ADDRESS_STR " of interface %s ",
+ 		 MAC_ADDR_ARRAY(mac_addr.bytes),
+ 		 dev->name);
++
++	/*
++	 * The firmware vdev is created with the interface and keeps the address
++	 * it was created with, so a hotspot started after a plain address change
++	 * fails with "Failed to get vdev handle" and never sends a beacon.
++	 * Close the session here and open it again with the new address.
++	 */
++	reopen = test_bit(SME_SESSION_OPENED, &adapter->event_flags);
++	if (reopen) {
++		hdd_stop_adapter(hdd_ctx, adapter, true);
++		hdd_deinit_adapter(hdd_ctx, adapter, true);
++	}
++
++	/* Give the old address back, or the driver runs out after a few starts */
++	wlan_hdd_release_intf_addr(hdd_ctx, adapter->macAddressCurrent.bytes);
++
+ 	memcpy(&adapter->macAddressCurrent, psta_mac_addr->sa_data, ETH_ALEN);
+ 	memcpy(dev->dev_addr, psta_mac_addr->sa_data, ETH_ALEN);
++
++	if (reopen) {
++		ret = hdd_start_adapter(adapter);
++		if (ret)
++			hdd_err("Failed to restart %s with the new MAC: %d",
++				dev->name, ret);
++	}
+ 	EXIT();
+-	return 0;
++	return ret;
+ }
+ 
+ /**
 diff --git a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_link_monitoring_algo.c b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_link_monitoring_algo.c
 index ec9db62b..c9ccf4c9 100644
 --- a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_link_monitoring_algo.c

@@ -20,6 +20,7 @@ on at least one of the two phones and not always on the newest build.
 | Leia Player, RED File Manager, camera button | apps not included here |
 | Calls, texts, LTE data, VoLTE | one carrier; the H1T1000 still needs a full check |
 | Wi-Fi, Bluetooth, NFC, GPS, sensors, compass | |
+| Wi-Fi hotspot | another device connected on both phones; its internet use was checked on the H1A1000. Needs the kernel patch of 28 December 2026 or later |
 | Fingerprint | H1A1000. Our H1T1000 has a broken reader, and starts normally without it |
 
 Tested by us, but not by hand on every build: slow motion, time-lapse, RAW, burst,
@@ -29,6 +30,7 @@ HDR, Bokeh, front camera in dim light, storage encryption.
 |---|---|
 | Emergency calls | **untested, do not rely on this phone for them** |
 | Wi-Fi on the H1A1000 | still loses 2.4 GHz now and then (5 to 8 of about 40 connections in the last tests). The H1T1000 lost 0 of 36 next to it. 5 GHz close to the router was not retested |
+| 5 GHz hotspot | hard for other devices to find while the phone itself is connected to Wi-Fi on another 5 GHz channel. Turn the phone's Wi-Fi off, or set the hotspot to 2.4 GHz |
 | Bluetooth | crashed in 4 of 31 starts because the chip was not ready; Android restarts it |
 | Cameras at startup | in 1 of 16 starts the camera service failed once and had to restart; see HOW-IT-WORKS |
 | Google certification | the phone is not Play Protect certified, so Wallet payments and some apps will not work |

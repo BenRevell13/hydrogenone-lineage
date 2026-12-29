@@ -34,6 +34,22 @@ phone did not, and the link died after seconds. `external_wpa_supplicant_8.patch
 when the router has it. 2.4 GHz failures at our desk went from 3 in 6 connections to 0 in 6 on the
 H1T1000. The H1A1000 still loses a few; we do not know why.
 
+## Wi-Fi hotspot
+
+The driver sets up the hotspot in the firmware as soon as its interface is created. Android then
+gives the interface another MAC address, a random one by default. The driver only noted the new
+address, could not find its own hotspot under it, and never sent a beacon, while Android showed
+the hotspot as on. After several starts it also ran out of addresses and Android showed an error.
+Turning random addresses off does not help, because Android still sets the address. The kernel
+patch closes the hotspot session and opens it again with the new address.
+
+The driver is built without its messages, errors included. To see them, set
+`BUILD_DEBUG_VERSION := 1` in `drivers/staging/qcacld-3.0/Kbuild`; in this version you must then
+also remove the lines in `ol_txrx.c` that use the undeclared `tso_seg`.
+
+With the phone's own Wi-Fi on channel 149, a PC found the 5 GHz hotspot on channel 36 in few or no
+scans; with it off, in 20 of 20. Probably one radio is switching between the two channels.
+
 ## Cameras
 
 - RED's app opens normal modes through **HAL1**, which Android 15 removed. It was ported back from
