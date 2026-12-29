@@ -20,8 +20,12 @@ about a Verizon phone.
 
 - A phone that is unlocked, both normally and "critical", and the backup, `ftd` included, in two
   places. See [UNLOCKING.md](UNLOCKING.md). A locked phone refuses all of this.
-- RED's package `H1A1000.082ho.01.00.10r.118_userdebug_fastboot`. It is RED's, so we cannot share it or
-  say where to download it. There is one package for both models; on an H1T1000 our Android 15 and 11
+- RED's package `H1A1000.082ho.01.00.10r.118_userdebug_fastboot`. It is RED's, so we cannot share it.
+  A forum user lists copies of RED's firmware, this build included, in
+  [this XDA post](https://xdaforums.com/t/stock-rom-for-red-hydrogen-one.4787738/#post-90586098).
+  **It is not an official source.** The copy of this build that we downloaded there on 29 December 2026 was
+  identical to ours, but the files can change, so do not skip the checksums in step 1. Take only the build
+  named here, whatever the post says about matching your build number. There is one package for both models; on an H1T1000 our Android 15 and 11
   still show the right model name.
 
 It is a `userdebug` build, made for testing. It is less protected than a normal one, so do not
@@ -83,7 +87,9 @@ Then, in the bootloader:
 
 ## Going back to 8.1
 
-We have not tried it. You would need RED's 8.1 package for your model. Older firmware on a phone that has had
+We have not tried it. You would need RED's 8.1 package for your model. The one in the XDA post above,
+`H1A1000.018ho.01.01.01r.286`, is for the H1A1000. Its bootloader has the "active code" lock, and it is
+written over EDL, not fastboot. Older firmware on a phone that has had
 newer firmware can fail to start, so do not count on it.
 
 ## Next

@@ -67,9 +67,18 @@ for the Verizon file instead.
   One firmware (we used `H1A1000.010ho.01.01.01r.109`), or RED's Android 9 package for this phone (see the
   alternative above).
 
-The last two belong to RED and Qualcomm. We cannot share them or say where to download
-them. Files from strangers can be wrong or tampered with. The phone checks the signature, but
-a signed file for another phone can still stop yours from starting.
+The last two belong to RED and Qualcomm, so we cannot share them. A forum user lists copies of RED's
+firmware, both builds above included, in
+[this XDA post](https://xdaforums.com/t/stock-rom-for-red-hydrogen-one.4787738/#post-90586098).
+**It is not an official source.** The copies of these two builds that we downloaded there on
+29 December 2026 were identical to ours, but the files can change, and files from strangers can be wrong or tampered with. The phone checks the signature, but a signed file for
+another phone can still stop yours from starting. Compare what you get with the files we have:
+
+- Android 9 package: [android9-118.sha256](android9-118.sha256)
+- `abl.img` of the Verizon package `.109`, SHA-256:
+  `14fab4d2f7f0100081d75458555710704fdbfe1c9f1c68a507d48721edb9f529`
+
+If a checksum differs, do not flash the file.
 
 ## 1. Prepare the computer
 
