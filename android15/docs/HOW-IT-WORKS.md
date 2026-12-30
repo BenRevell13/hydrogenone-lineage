@@ -43,9 +43,20 @@ its library needs the older `libprotobuf-cpp-lite-v29`, and the service finds th
 functions in `libhidlbase`, where they moved.
 
 Level L1, which streaming services usually want for HD, needs a key that the factory stores in each
-phone. Widevine found no usable one on either of our phones and fell back to L3 by itself. We do not
-know whether RED never installed them or this build cannot reach them. Such a key belongs to one
-phone: do not copy it to another.
+phone. On both our phones the factory log `/ftd/KeyboxResult` says that this succeeded, yet Widevine
+finds no usable key and falls back to L3 by itself.
+
+RED's Android mounts the partition `cmlog` on `/mnt/vendor/persist/data`, and the secure Widevine app
+keeps its files there. This build does not mount it. On the H1A1000 the files are still in it, but
+mounting it read-only did not help: the secure app never read the key files and tried to delete its
+two index files, `widevine` and `widevine.bak`. We think that they no longer match a record in the
+storage chip's protected area (RPMB), but have not proved it. We do not know when that happened;
+running Widevine without `cmlog` may have caused it.
+
+**Do not mount `cmlog` writable to get HD.** The secure app would then delete those files. The
+partition also holds what seem to be the phone's factory attestation keys. Before you experiment,
+copy the partition and keep the copy private. The copy does not include the RPMB record, so
+restoring it may not be enough. The keys belong to one phone: do not copy them to another.
 
 ## Wi-Fi drops
 
