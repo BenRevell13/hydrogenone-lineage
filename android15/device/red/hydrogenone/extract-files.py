@@ -61,6 +61,9 @@ blob_fixups: blob_fixups_user_type = {
     # set_sched_policy moved from libcutils to libprocessgroup
     'vendor/lib64/libgps.utils.so': blob_fixup()
         .add_needed('libprocessgroup.so'),
+    # The HIDL thread pool functions moved from libhidltransport to libhidlbase
+    'vendor/bin/hw/android.hardware.drm@1.1-service.widevine': blob_fixup()
+        .replace_needed('libhidltransport.so', 'libhidlbase.so'),
     # ProcessState moved from libhwbinder to libhidlbase
     'vendor/bin/imsdatadaemon': blob_fixup()
         .replace_needed('libhwbinder.so', 'libhidlbase.so'),
@@ -71,6 +74,8 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('librilutils.so', 'librilutils-red.so'),
     'vendor/lib64/libril-qcril-hook-oem.so': blob_fixup()
         .replace_needed('libril.so', 'libril-red.so'),
+    'vendor/lib64/libwvhidl.so': blob_fixup()
+        .replace_needed('libprotobuf-cpp-lite.so', 'libprotobuf-cpp-lite-v29.so'),
     'vendor/lib64/libsettings.so': blob_fixup()
         .replace_needed('libprotobuf-cpp-full.so', 'libprotobuf-cpp-full-v29.so'),
     (

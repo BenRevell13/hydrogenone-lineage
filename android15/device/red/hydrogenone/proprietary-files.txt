@@ -28,6 +28,7 @@ vendor/etc/firmware/tfa98xx_a3d.cnt:vendor/firmware/tfa98xx_a3d.cnt
 vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-qti.so
 
 # DRM
+vendor/bin/hw/android.hardware.drm@1.1-service.widevine
 vendor/bin/qseecomd
 vendor/lib/libQSEEComAPI.so
 vendor/lib/libcppf.so
@@ -35,13 +36,17 @@ vendor/lib/libtzdrmgenprov.so
 vendor/lib64/libGPreqcancel.so
 vendor/lib64/libGPreqcancel_svc.so
 vendor/lib64/libQSEEComAPI.so
+vendor/lib64/libcpion.so
 vendor/lib64/libdrmfs.so
 vendor/lib64/libdrmtime.so
+vendor/lib64/libhdcpsrm.so
+vendor/lib64/liboemcrypto.so
 vendor/lib64/libqisl.so
 vendor/lib64/librpmb.so
 vendor/lib64/libspl.so
 vendor/lib64/libssd.so
 vendor/lib64/libtzdrmgenprov.so
+vendor/lib64/libwvhidl.so
 
 # Camera
 vendor/etc/camera/camera_config.xml

@@ -26,6 +26,27 @@ vendor files.
   `ro.telephony.block_binder_thread_on_incoming_calls=false` was set.
 - Calls are silent without `QcRilAm`, which carries audio requests between modem and sound.
 
+## Sound
+
+**Low volume.** The volume curves came from the Essential phone's device tree and made media 15 to
+21 dB quieter than RED's at half volume. Media, ringtones, alarms and notifications now use RED's.
+
+**Silent apps.** Some apps ask for the "raw" low-latency output. On this phone it needs a kernel
+path that our audio service only uses together with `libadm.so`, which is not included, so every
+write failed and the app was silent. Without the raw output in `audio_policy_configuration.xml`,
+Android gives those apps a normal one.
+
+## Protected video (Widevine)
+
+RED's Android 9 Widevine service runs on Android 15 with two changes, both in `extract-files.py`:
+its library needs the older `libprotobuf-cpp-lite-v29`, and the service finds the HIDL thread pool
+functions in `libhidlbase`, where they moved.
+
+Level L1, which streaming services usually want for HD, needs a key that the factory stores in each
+phone. Widevine found no usable one on either of our phones and fell back to L3 by itself. We do not
+know whether RED never installed them or this build cannot reach them. Such a key belongs to one
+phone: do not copy it to another.
+
 ## Wi-Fi drops
 
 wpa_supplicant told the router that protected management frames (PMF) were possible, but not

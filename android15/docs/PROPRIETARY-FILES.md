@@ -44,7 +44,7 @@ After `apply.sh` and after building the kernel:
   `/vendor`, and Android 15 would not mount `/system`)
 - copies the power-menu pictures
 
-At the end it lists what is still missing. `extract-files.py` then copies the 659 vendor files and
+At the end it lists what is still missing. `extract-files.py` then copies the 664 vendor files and
 makes the other changes.
 
 ## 4. The calling app (VoLTE)

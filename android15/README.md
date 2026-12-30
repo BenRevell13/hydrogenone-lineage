@@ -7,7 +7,7 @@ RED's camera, 3D, modem, sensor and fingerprint files are still needed.
 As in the rest of this repository there is **no ready-made ROM and no files from RED,
 Leia, Qualcomm or Google**. Read [../docs/WARNINGS.md](../docs/WARNINGS.md) first.
 
-## Status, 28 December 2026
+## Status, 29 December 2026
 
 One H1A1000 and one H1T1000 have run it. "Confirmed" means that a person used it,
 on at least one of the two phones and not always on the newest build.
@@ -21,6 +21,7 @@ on at least one of the two phones and not always on the newest build.
 | Calls, texts, LTE data, VoLTE | one carrier; the H1T1000 still needs a full check |
 | Wi-Fi, Bluetooth, NFC, GPS, sensors, compass | |
 | Wi-Fi hotspot | another device connected on both phones; its internet use was checked on the H1A1000. Needs the kernel patch of 28 December 2026 or later |
+| Protected video (Widevine) | Prime Video plays on both phones, in standard definition (level L3; 960 x 400 for a widescreen film on the H1T1000). Other services were not tried |
 | Fingerprint | H1A1000. Our H1T1000 has a broken reader, and starts normally without it |
 
 Tested by us, but not by hand on every build: slow motion, time-lapse, RAW, burst,
@@ -34,7 +35,7 @@ HDR, Bokeh, front camera in dim light, storage encryption.
 | Bluetooth | crashed in 4 of 31 starts because the chip was not ready; Android restarts it |
 | Cameras at startup | in 1 of 16 starts the camera service failed once and had to restart; see HOW-IT-WORKS |
 | Google certification | the phone is not Play Protect certified, so Wallet payments and some apps will not work |
-| Not ported or not tried | video calling, Wi-Fi calling, DRM video, USB-C monitor, rear connector |
+| Not ported or not tried | video calling, Wi-Fi calling, USB-C monitor, rear connector |
 | Second SIM | works on the H1T1000, IMEI and all. The H1A1000 shows no IMEI for it, most likely because that unit never had a second one programmed, not a fault of this build |
 
 **Security:** the system has the Android fixes of December 2026. RED's drivers and

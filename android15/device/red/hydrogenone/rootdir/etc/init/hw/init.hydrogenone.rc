@@ -265,6 +265,9 @@ on post-fs-data
     # Create directory used by media clients
     mkdir /data/vendor/media 0770 mediacodec media
 
+    # Widevine
+    mkdir /data/vendor/mediadrm 0770 media mediadrm
+
     # NFC settings state
     mkdir /data/vendor/nfc 0770 nfc nfc
 
@@ -661,6 +664,14 @@ service fps_hal /vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-servi
     group system input uhid
     # a defective reader makes this exit at once; do not count as a crash loop
     restart_period 60
+
+# RED's Widevine. Its own .rc also moves the data of older Android versions, which we do not have.
+service vendor.drm-widevine-hal-1-1 /vendor/bin/hw/android.hardware.drm@1.1-service.widevine
+    class hal
+    user media
+    group media mediadrm drmrpc system
+    ioprio rt 4
+    task_profiles ProcessCapacityHigh
 
 service qti_gnss_service /vendor/bin/hw/vendor.qti.gnss@1.0-service
     class hal
