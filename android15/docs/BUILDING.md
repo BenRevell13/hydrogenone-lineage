@@ -77,9 +77,12 @@ left out. The first build takes hours, small changes 5 to 20 minutes.
 
 RED's bootloader rejects an unsigned one. The key is a public one from Android 11:
 
-    git clone --depth 1 -b lineage-18.1 https://github.com/LineageOS/android_build ~/android11-build
+
+    VERITY_KEYS=~/android11-verity-keys # or whereever else the keys should live
+    VERITY_URL=https://raw.githubusercontent.com/LineageOS/android_build/lineage-18.1/target/product/security
+    curl -fsSLOO $VERITY_URL/verity.{pk8,x509.pem} --output-dir $VERITY_KEYS --create-dirs
     P=out/target/product/hydrogenone
-    "$REPO/android15/tools/sign-boot.py" $P/boot.img ~/android11-build/target/product/security boot-signed.img
+    "$REPO/android15/tools/sign-boot.py" $P/boot.img $VERITY_KEYS boot-signed.img
 
 This is a public key, so it only satisfies the bootloader. It does not protect anything.
 
