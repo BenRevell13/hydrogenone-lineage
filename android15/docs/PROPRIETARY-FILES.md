@@ -1,7 +1,8 @@
 # Files that are not here
 
 RED's, Leia's, Qualcomm's and Google's files are not ours to share. You take them from **your own
-phone**. `tools/prepare-stock.py` finds, checks and adapts most of them.
+phone**. `tools/prepare-stock.py` finds, checks and adapts most of them. `setup.sh files` does all of this page
+for you; see [START-TO-FINISH.md](START-TO-FINISH.md).
 
 ## 1. Android 9 images
 
@@ -49,22 +50,18 @@ makes the other changes.
 
 ## 4. The calling app (VoLTE)
 
-This needs two small parts of an Android 11 tree (LineageOS 18.1), built there with
-`m ims-ext-common android.hidl.manager-V1.0-java`. In that tree:
+After `prepare-stock.py`, one script makes it from RED's own `ims.apk`:
 
-    S=out/soong/.intermediates
-    python3 REPO/tools/ims/make_ims.py STOCK/unpacked/system/system/priv-app/ims/ims.apk \
-      $S/vendor/codeaurora/telephony/ims/ims-ext-common/ims-ext-common/android_common/dex/ims-ext-common.jar \
-      $S/system/libhidl/transport/manager/1.0/android.hidl.manager-V1.0-java/android_common/dex/android.hidl.manager-V1.0-java.jar \
-      /tmp/ims-a11.apk
+    android15/tools/make-ims.sh ANDROID STOCK
 
-Then in the Android 15 tree:
+It needs two small libraries from Android 11. The script compiles both with the tools in the Android 15
+source: one from a small LineageOS repository that it downloads, one from the Android 15 source itself. The
+build signs the app with your own platform key.
 
-    source build/envsetup.sh && lunch lineage_hydrogenone-bp1a-user
-    m zipalign
-    device/red/hydrogenone/prebuilt/ims/build.sh /tmp/ims-a11.apk
-
-The build signs the result with your own platform key.
+**Not yet tried on a phone.** The app on our phones has the same two libraries from a full Android 11 build.
+We compared the two: the same classes and methods, apart from small differences that a newer compiler makes.
+To do it our way, run `m ims-ext-common android.hidl.manager-V1.0-java` in a LineageOS 18.1 tree, give the
+two jars to `tools/ims/make_ims.py`, and its result to `device/red/hydrogenone/prebuilt/ims/build.sh`.
 
 ## 5. Four background pictures
 
@@ -80,16 +77,19 @@ Our carbon texture is not included. Any dark picture does; the names must be the
 
 ## Leaving things out
 
-Remove the name from the list in the device tree:
+The build leaves out the first three by itself when their APK is not there. For the others, remove
+the name from the list in the device tree:
 
 | Name | File | What you lose |
 |---|---|---|
-| `RedCameraLab` | `device.mk` (and its part in `redcamera/Android.mk`) | nothing: it is our own changed copy of RED's camera and is not published |
+| `RedCameraLab` | `device.mk` | nothing: it is our own changed copy of RED's camera. It still contains RED's code, so it is not here |
 | `CloudMindsCamera` | `device.mk` | RED's camera, and with it 3D photos and video |
+| `MPV3D` | `branding.mk` | the 3D video player |
 | `ImsHydrogenOne` | `device.mk` | VoLTE. **On a carrier without 2G or 3G you then cannot call at all** |
-| `MPV3D`, `Photos`, `CloudmindsLauncher` | `branding.mk` | that app |
+| `Photos`, `CloudmindsLauncher` | `branding.mk` | that app |
 
-We only build with everything in place, so leaving things out is untested.
+We only build with everything in place. Without the first three the planning stage of the build passes; everything
+else about leaving things out is untested.
 
 ## Lists
 

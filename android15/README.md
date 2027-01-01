@@ -48,9 +48,11 @@ image signed with a public test key, so relocking it protects less than usual.
 - `device/red/hydrogenone/`: device tree, based on LineageOS's Essential Phone tree
 - `patches/`: changes to LineageOS projects; `BASES.txt` lists the commits they were made on
 - `kernel-source/`: kernel patch
+- `setup.sh`: does the whole build, step by step; see [from start to finish](docs/START-TO-FINISH.md)
+- `manifest.xml`: the exact source versions that we used
 - `apply.sh`: copies the device tree and applies the patches
-- `tools/`: `prepare-stock.py` prepares RED's files, `sign-boot.py` signs the boot image
-- `docs/`: [building](docs/BUILDING.md), [missing files](docs/PROPRIETARY-FILES.md),
+- `tools/`: `prepare-stock.py` prepares RED's files, `make-ims.sh` makes the calling app, `sign-boot.py` signs the boot image
+- `docs/`: [from start to finish](docs/START-TO-FINISH.md), [building](docs/BUILDING.md), [missing files](docs/PROPRIETARY-FILES.md),
   [signing keys](docs/SIGNING-KEYS.md), [installing and going back](docs/INSTALLING.md),
   [how it works](docs/HOW-IT-WORKS.md)
 - [../docs/UNLOCKING.md](../docs/UNLOCKING.md): unlocking the bootloader

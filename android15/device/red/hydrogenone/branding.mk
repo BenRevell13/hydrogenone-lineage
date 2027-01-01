@@ -5,7 +5,7 @@ BRANDING_PATH := device/red/hydrogenone/branding
 
 PRODUCT_PACKAGES += \
     CloudmindsLauncher \
-    MPV3D \
+    $(if $(wildcard device/red/hydrogenone/branding/mpv3d/MPV3D.apk),MPV3D) \
     Photos \
     init.hydrogenone.bootanim.rc
 

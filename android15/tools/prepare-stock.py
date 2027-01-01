@@ -257,6 +257,21 @@ with zipfile.ZipFile(f'{system}/framework/framework-res.apk') as z:
             f.write(data)
 
 print(f'\nVendor files for extract-files.py: {unpacked}')
+optional = {
+    'RedCameraLab.apk': 'our own camera app, not published; nothing is lost',
+    'CloudMindsCamera.apk': "RED's camera 3.9.10; without it there are no 3D photos and video",
+    'MPV3D.apk': 'the 3D video player',
+}
+for path in sorted(missing):
+    name = os.path.basename(path)
+    if name in optional:
+        print(f'Left out: {name} ({optional[name]})')
+        missing.discard(path)
+    elif path.startswith('redcamera/lib/'):
+        missing.discard(path)  # inside CloudMindsCamera.apk
+    elif name == 'ims-hydrogenone.apk':
+        print('Next: make-ims.sh makes the calling app (ims-hydrogenone.apk)')
+        missing.discard(path)
 if missing:
     print('Still missing (see docs/PROPRIETARY-FILES.md):')
     for path in sorted(missing):

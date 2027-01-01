@@ -13,7 +13,12 @@ and no files from RED, Leia, Qualcomm or Google**; see
 
 ## Start here
 
-Everything has to be built by you, from source and from files of your own phone. In this order:
+Everything has to be built by you, from source and from files of your own phone.
+
+**[From start to finish](android15/docs/START-TO-FINISH.md) is one guide for the whole way to Android 15**, with
+commands to copy and a script that does the building. You need Linux, 32 GB of memory and 400 GB of free space.
+
+The pages behind it, in this order:
 
 1. [Warnings](docs/WARNINGS.md): data loss, and what can break the phone
 2. [Unlocking the bootloader](docs/UNLOCKING.md), with the backups. Some phones, such as the H1T1000, need

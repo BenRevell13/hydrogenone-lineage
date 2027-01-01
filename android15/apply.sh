@@ -8,6 +8,6 @@ H=$(cd "$(dirname "$0")" && pwd); T=$(cd "$1" && pwd)
 while read -r p f; do
   git -C "$T/$p" apply --check "$H/patches/$f" || { echo "does not fit: $p (made on $(grep "^$p " "$H/patches/BASES.txt" | cut -d' ' -f2))"; exit 1; }
 done < "$H/patches/series"
-while read -r p f; do git -C "$T/$p" apply "$H/patches/$f"; echo "patched $p"; done < "$H/patches/series"
+while read -r p f; do git -C "$T/$p" apply --whitespace=nowarn "$H/patches/$f"; echo "patched $p"; done < "$H/patches/series"
 mkdir -p "$T/device/red"; cp -r "$H/device/red/hydrogenone" "$T/device/red/"
-echo "Done. Next: docs/PROPRIETARY-FILES.md"
+[ -n "${H1_SETUP:-}" ] || echo "Done. Next: docs/PROPRIETARY-FILES.md"

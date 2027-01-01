@@ -1,5 +1,8 @@
 # Building Android 15
 
+**New to this? Follow [START-TO-FINISH.md](START-TO-FINISH.md) instead.** Its script runs the steps below for you.
+This page is for people who want to do or change them by hand.
+
 **Nobody has followed this from beginning to end on a clean computer yet.** On 28 December 2026 we ran the
 preparation tools on RED's untouched Android 9 images and got the same files that our own
 phones use, but the source download and the full build from this repository were not repeated.
@@ -27,8 +30,9 @@ Google apps are optional: MindTheGapps, branch `vic`, in `vendor/gapps`.
 
     "$REPO/android15/apply.sh" "$A15"
 
-It checks everything first. If a patch no longer fits, `patches/BASES.txt` has the commit that it was
-made on; check that project out at that commit and start again.
+It checks everything first. With the newest source, as above, a patch may no longer fit.
+`patches/BASES.txt` then has the commit that it was made on; check that project out at that commit and
+start again. `manifest.xml` lists the exact versions of all projects that we built with; `setup.sh` uses those.
 
 ## 3. Build the kernel
 
@@ -44,6 +48,7 @@ source.
 
     export PATH=/path/to/clang-r383902b1/bin:$A15/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin:$A15/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin:$PATH
     M="make O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS=-Wno-error"
+    export KBUILD_BUILD_USER=hydrogenone KBUILD_BUILD_HOST=lineage   # otherwise your own names go into the kernel
     $M lineageos_hydrogenone_defconfig
     $M HOSTCFLAGS="-Wall -O2 -fomit-frame-pointer -std=gnu89 -fcommon -Wno-error" -j8 Image.gz
 
@@ -63,6 +68,8 @@ See [SIGNING-KEYS.md](SIGNING-KEYS.md). Do this **before** the first build.
 
     cd "$A15"
     source build/envsetup.sh
+    export GOGC=40 GOMEMLIMIT=15GiB NINJA_HIGHMEM_NUM_JOBS=1     # with 32 GB of memory
+    export BUILD_USERNAME=hydrogenone BUILD_HOSTNAME=lineage     # otherwise your own names go into the system
     lunch lineage_hydrogenone-bp1a-user
     m -j4 bootimage vendorimage systemimage
 

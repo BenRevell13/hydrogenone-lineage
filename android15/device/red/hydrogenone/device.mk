@@ -406,7 +406,7 @@ PRODUCT_PACKAGES += \
     com.leia.android.lights \
     com.leia.android.lights.xml
 
-# RED camera, and the modified copy next to it
+# RED camera, and our modified copy next to it, which is not published. Each is left out if its APK is absent
 PRODUCT_PACKAGES += \
-    CloudMindsCamera \
-    RedCameraLab
+    $(if $(wildcard device/red/hydrogenone/redcamera/CloudMindsCamera.apk),CloudMindsCamera) \
+    $(if $(wildcard device/red/hydrogenone/redcamera/RedCameraLab.apk),RedCameraLab)
