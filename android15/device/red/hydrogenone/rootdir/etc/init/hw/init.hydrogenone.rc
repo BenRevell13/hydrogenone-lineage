@@ -798,6 +798,12 @@ on property:vendor.wc_transport.start_hci=true
 on property:vendor.wc_transport.start_hci=false
     stop vendor.start_hci_filter
 
+# The modem library (libril-qc-qmi-1) can set this to false, and netd.rc then
+# turns off Android's IPv4 translation (464xlat) on mobile data. Carriers that
+# hand out IPv6 only then have no IPv4 at all. Always keep it on.
+on property:persist.vendor.net.doxlat=false
+    setprop persist.vendor.net.doxlat true
+
 # RED's 3D thermal service restarts it by this name
 service thermal-engine /vendor/bin/thermal-engine
     class main

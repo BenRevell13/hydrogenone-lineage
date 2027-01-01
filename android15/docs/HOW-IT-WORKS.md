@@ -26,6 +26,16 @@ vendor files.
   `ro.telephony.block_binder_thread_on_incoming_calls=false` was set.
 - Calls are silent without `QcRilAm`, which carries audio requests between modem and sound.
 
+**No IPv4 on mobile data.** Some carriers give the phone an IPv6 address only, and Android reaches
+IPv4 servers through a translation service (464xlat). On our H1T1000 it never started. RED's modem
+library `libril-qc-qmi-1.so` can set `persist.vendor.net.doxlat` to `false`, and Android's `netd.rc`
+then switches the translation off for mobile data. `init.hydrogenone.rc` now sets it back to `true`.
+We could not read the value on that phone, but with this rule the translation starts.
+
+To check, turn Wi-Fi off and run `adb shell ip addr`. If the mobile interface has only IPv6
+addresses, there must also be one whose name starts with `v4-`. The log shows `tc qdisc add dev`
+failing: Android's faster translation in the kernel does not load here, and the normal one is used.
+
 ## Sound
 
 **Low volume.** The volume curves came from the Essential phone's device tree and made media 15 to

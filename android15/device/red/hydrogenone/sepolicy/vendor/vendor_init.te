@@ -22,3 +22,6 @@ set_prop(vendor_init, vendor_alarm_boot_prop)
 set_prop(vendor_init, vendor_camera_prop)
 set_prop(vendor_init, vendor_radio_prop)
 set_prop(vendor_init, thermal3d_prop)
+
+# init.hydrogenone.rc keeps IPv4 translation on for mobile data
+set_prop(vendor_init, vendor_xlat_prop)

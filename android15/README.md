@@ -19,6 +19,7 @@ on at least one of the two phones and not always on the newest build.
 | RED camera: photo, video, panorama, 3D photo and 3D video | uses the old HAL1 camera path, brought back for RED's apps only |
 | Leia Player, RED File Manager, camera button | apps not included here |
 | Calls, texts, LTE data, VoLTE | one carrier; the H1T1000 still needs a full check |
+| IPv4 on IPv6-only mobile networks | H1T1000, on Koodo. Needs the vendor image of 1 January 2027 or later; before that, apps that need IPv4 could fail on mobile data. Not checked on the H1A1000 |
 | Wi-Fi, Bluetooth, NFC, GPS, sensors, compass | |
 | Wi-Fi hotspot | another device connected on both phones; its internet use was checked on the H1A1000. Needs the kernel patch of 28 December 2026 or later |
 | Protected video (Widevine) | Prime Video plays on both phones, in standard definition (level L3; 960 x 400 for a widescreen film on the H1T1000). Other services were not tried |
