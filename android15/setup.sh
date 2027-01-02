@@ -27,6 +27,10 @@ case $variant in user|userdebug) ;; *) echo "H1_VARIANT must be user or userdebu
 kernel_commit=6b8b478e9aacc68f020d3869dfaf4168c7306876
 apktool_url=https://github.com/iBotPeaches/Apktool/releases/download/v3.0.1/apktool_3.0.1.jar
 apktool_sha=b947b945b4bc455609ba768d071b64d9e63834079898dbaae15b67bf03bcd362
+# Android 11's public key for the boot image; not a secret
+verity_url=https://raw.githubusercontent.com/LineageOS/android_build/lineage-18.1/target/product/security
+verity_sha='75b2553350ae99867440c036edfb6262d34f878a733bc1a82990c01ef3e44145  verity.pk8
+ea9e433bb502a3ddef2c85460b499ab1bf8b2ff3f776b468199e5aa358932d9c  verity.x509.pem'
 clang_url=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-11.0.0_r46/clang-r383902b1.tar.gz
 
 say() { printf '\n== %s\n' "$*"; }
@@ -271,7 +275,7 @@ step_build() {
 }
 
 step_sign() {
-  local p=$src/out/target/product/hydrogenone f base=https://github.com/LineageOS/android_build
+  local p=$src/out/target/product/hydrogenone f verity=$tools/android11-verity-keys
   for f in boot vendor system; do [ -s "$p/$f.img" ] || stop "$f.img is missing." "Run: $0 build"; done
   say "Is the system signed with your keys?"
   local mine built
@@ -281,9 +285,13 @@ step_sign() {
   if [ -z "$built" ]; then echo "could not read it from the build; see docs/SIGNING-KEYS.md to check by hand"
   elif [ "$mine" = "$built" ]; then echo "yes"
   else stop "no, the build uses other keys." "Run: $0 keys   and then: $0 build"; fi
-  [ -d "$tools/android11-build" ] || git clone -q --depth 1 -b lineage-18.1 "$base" "$tools/android11-build"
-  mkdir -p "$out"
-  python3 "$here/tools/sign-boot.py" "$p/boot.img" "$tools/android11-build/target/product/security" "$out/boot-signed.img"
+  mkdir -p "$out" "$verity"
+  for f in verity.pk8 verity.x509.pem; do
+    [ -s "$verity/$f" ] || curl -fsSL --retry 3 "$verity_url/$f" -o "$verity/$f" || stop "could not download $f."
+  done
+  (cd "$verity" && sha256sum --quiet -c - <<< "$verity_sha") ||
+    stop "the key for the boot image is not the one that we know." "Delete $verity and run: $0 sign"
+  python3 "$here/tools/sign-boot.py" "$p/boot.img" "$verity" "$out/boot-signed.img"
   cp "$p/vendor.img" "$p/system.img" "$out/"
   (cd "$out" && sha256sum boot-signed.img vendor.img system.img > SHA256SUMS)
   echo; ls -lh "$out"

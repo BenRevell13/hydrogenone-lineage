@@ -84,8 +84,7 @@ left out. The first build takes hours, small changes 5 to 20 minutes.
 
 RED's bootloader rejects an unsigned one. The key is a public one from Android 11:
 
-
-    VERITY_KEYS=~/android11-verity-keys # or whereever else the keys should live
+    VERITY_KEYS=~/android11-verity-keys # or wherever else the keys should live
     VERITY_URL=https://raw.githubusercontent.com/LineageOS/android_build/lineage-18.1/target/product/security
     curl -fsSLOO $VERITY_URL/verity.{pk8,x509.pem} --output-dir $VERITY_KEYS --create-dirs
     P=out/target/product/hydrogenone
