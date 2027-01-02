@@ -65,15 +65,20 @@ two jars to `tools/ims/make_ims.py`, and its result to `device/red/hydrogenone/p
 
 ## 5. Four background pictures
 
-Our carbon texture is not included. Any dark picture does; the names must be the same:
+The carbon texture of the menus, settings and keyboard is a part of RED's wallpaper, so it is not included.
+`tools/prepare-stock.py` has put the wallpaper in the device tree; this makes the pictures from it:
 
     cd ANDROID
-    magick -size 1440x2560 gradient:'#242424-#0c0c0c' /tmp/dark.jpg
+    magick device/red/hydrogenone/branding/overlay/frameworks/base/core/res/res/drawable-560dpi/default_wallpaper.jpg \
+      -resize x3850 -crop 1440x3850+0+0 +repage -roll +0-2415 -crop 1440x2560+0+0 +repage -quality 92 /tmp/carbon.jpg
     for d in frameworks/base/packages/SystemUI packages/apps/Settings packages/apps/LineageParts; do
-      mkdir -p $d/res/drawable-nodpi && cp /tmp/dark.jpg $d/res/drawable-nodpi/hydrogen_carbon.jpg
+      mkdir -p $d/res/drawable-nodpi && cp /tmp/carbon.jpg $d/res/drawable-nodpi/hydrogen_carbon.jpg
     done
-    magick /tmp/dark.jpg -resize '1440x900!' \
+    mkdir -p packages/inputmethods/LatinIME/java/res/drawable-nodpi
+    magick /tmp/carbon.jpg -crop 1440x900+0+0 +repage -quality 90 \
       packages/inputmethods/LatinIME/java/res/drawable-nodpi/hydrogen_keyboard_carbon.jpg
+
+Any other dark pictures with these names and sizes work too.
 
 ## Leaving things out
 

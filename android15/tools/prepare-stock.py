@@ -279,6 +279,6 @@ if missing:
 else:
     print('No file is missing.')
 if pictures:
-    print('Pictures to make yourself (see docs/PROPRIETARY-FILES.md):')
+    print('Next: the carbon texture. setup.sh makes it; by hand, see docs/PROPRIETARY-FILES.md, part 5:')
     for path in pictures:
         print('  ', path)

@@ -205,19 +205,21 @@ step_files() {
   printf '#!/bin/sh\nexec "%s" -jar "%s" "$@"\n' "$java" "$tools/apktool.jar" > "$tools/bin/apktool"
   chmod +x "$tools/bin/apktool"; export PATH="$tools/bin:$PATH"
 
-  say "Background pictures"   # ours are not published, so make plain dark ones
-  local dark=$stock/dark.jpg d
-  "$magick" -size 1440x2560 'gradient:#242424-#0c0c0c' "$dark"
-  for d in frameworks/base/packages/SystemUI packages/apps/Settings packages/apps/LineageParts; do
-    mkdir -p "$src/$d/res/drawable-nodpi"
-    [ -f "$src/$d/res/drawable-nodpi/hydrogen_carbon.jpg" ] || cp "$dark" "$src/$d/res/drawable-nodpi/hydrogen_carbon.jpg"
-  done
-  d=$src/packages/inputmethods/LatinIME/java/res/drawable-nodpi; mkdir -p "$d"
-  [ -f "$d/hydrogen_keyboard_carbon.jpg" ] || "$magick" "$dark" -resize '1440x900!' "$d/hydrogen_keyboard_carbon.jpg"
-
   say "RED's files"
   python3 "$here/tools/prepare-stock.py" "$stock" "$src" "$extra" | tee "$logs/prepare-stock.txt"
   if grep -qE 'Still missing|could not make' "$logs/prepare-stock.txt"; then stop "some files are missing; see the list above."; fi
+
+  say "Carbon texture"   # a part of RED's wallpaper, which prepare-stock.py has just put there
+  local d pic=hydrogen_carbon.jpg carbon=$stock/carbon.jpg
+  "$magick" "$dev/branding/overlay/frameworks/base/core/res/res/drawable-560dpi/default_wallpaper.jpg" \
+    -resize x3850 -crop 1440x3850+0+0 +repage -roll +0-2415 -crop 1440x2560+0+0 +repage -quality 92 "$carbon"
+  "$magick" "$carbon" -crop 1440x900+0+0 +repage -quality 90 "$stock/keyboard.jpg"
+  for d in frameworks/base/packages/SystemUI packages/apps/Settings packages/apps/LineageParts; do
+    mkdir -p "$src/$d/res/drawable-nodpi"; cp "$carbon" "$src/$d/res/drawable-nodpi/$pic"
+  done
+  d=$src/packages/inputmethods/LatinIME/java/res/drawable-nodpi
+  mkdir -p "$d"; cp "$stock/keyboard.jpg" "$d/hydrogen_keyboard_carbon.jpg"
+
   say "Vendor files"
   (cd "$dev" && ./extract-files.py "$stock/unpacked")
   say "Calling app"

@@ -271,8 +271,9 @@ ordinary hard disk:
 | `sign` | seconds | three images; the system is signed with the new keys |
 
 All of it together took 262 GB. We compared the images with the ones that we made ourselves before. The differences
-we found are the ones to expect: keys, dates, folder names, compiler details, the plain background pictures, our own
-camera app and the Google apps, which are only in ours.
+we found are the ones to expect: keys, dates, folder names, compiler details, our own camera app and the Google apps,
+which are only in ours. The first run used plain dark background pictures; the script now makes the carbon texture from
+RED's wallpaper, and we ran `files`, `keys`, `build` and `sign` again with that.
 
 **Not tested:**
 
