@@ -258,17 +258,29 @@ Then `./setup.sh next` until all is done; most of the download is kept. Install 
 
 ## What was tested
 
-On 1 January 2027, on our Fedora 44 computer:
+On 1 and 2 January 2027 we followed part 3 from the start: a new copy of this repository, an empty folder, and the
+script's own downloads. Every step finished on the first try, on Fedora 44 with a Ryzen 9 5950X, 32 GB of memory and an
+ordinary hard disk:
 
-| Step | How far |
-|---|---|
-| `check`, `keys` | run |
-| `patch`, `kernel` | run on untouched copies of the projects that we change. The kernel has the same settings and contents as ours, apart from names, dates and folder names |
-| `files` | run on RED's untouched package, without the RED camera. All 668 vendor files are identical to the ones on our phones |
-| the calling app | made without Android 11 source. Same classes and methods as ours, but **this copy has not been on a phone** |
-| `sign` | run. It gave the same boot image, byte for byte, as the one on our H1T1000 |
-| `build` | our phones run builds made with the same commands, but not from this script. The planning stage also passes without the camera apps and MPV 3D; a full build without them was not made |
-| `packages`, `source` | **not run.** We checked that the package names exist (Fedora 44, Ubuntu 24.04) and that the list of source versions is valid |
-| parts 4 and 5 | done by us by hand, on two phones, see the pages themselves |
+| Step | Time | Result |
+|---|---|---|
+| `packages` | | worked, but most packages were already on that computer, and so was `repo` |
+| `source` | 1 hour | 163 GB on disk. Your connection decides the time |
+| `patch`, `kernel`, `files`, `keys` | 9 minutes | with both optional apps |
+| `build` | 6 hours | with the normal 4 jobs |
+| `sign` | seconds | three images; the system is signed with the new keys |
+
+All of it together took 262 GB. We compared the images with the ones that we made ourselves before. The differences
+we found are the ones to expect: keys, dates, folder names, compiler details, the plain background pictures, our own
+camera app and the Google apps, which are only in ours.
+
+**Not tested:**
+
+- **These images have not been on a phone.** Our phones run builds from the same source, made by hand.
+- The calling app is made in another way than ours. It has the same classes and methods, but this copy has not been on
+  a phone either.
+- A full build without the RED camera and MPV 3D. Only the planning stage was run without them.
+- Ubuntu: we only checked that the package names exist (24.04).
+- Parts 4 and 5 were done by us by hand, on two phones; see the pages themselves.
 
 Debian was not checked at all. If something here is wrong or unclear, please open an issue.
